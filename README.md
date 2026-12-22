@@ -1,6 +1,6 @@
 # Mis Facturas
 
-Aplicación privada para consultar y gestionar facturas de electricidad y gas. El proyecto es independiente de cualquier aplicación de referencia y no comparte sus secretos, base de datos ni migraciones.
+Aplicación privada para consultar y gestionar facturas de electricidad, gas y agua. El proyecto es independiente de cualquier aplicación de referencia y no comparte sus secretos, base de datos ni migraciones.
 
 ## Requisitos
 
@@ -121,4 +121,8 @@ La restauración sigue siendo manual: confirma siempre el destino, detén las es
 
 La sección **Gas** permite dar de alta y editar facturas, consultar gasto y consumo por año, y guardar el desglose y un enlace al PDF. Introduce el consumo facturado en kWh y, si figura en la factura, el volumen en m³. Para la fecha de cargo se puede usar la estimada que indica el PDF cuando todavía no haya una fecha confirmada.
 
-Agua, OCR, subida de documentos y sincronizaciones externas quedan fuera del alcance de la aplicación.
+En **Agua**, las facturas vigentes y sustitutivas cuentan en el gasto y consumo en m³. Las anulaciones y anticipos se conservan en el historial separado. La ficha admite un enlace al PDF.
+
+Para validar un lote de datos ya extraídos y conciliados, usa `node --import tsx scripts/import-water-invoices.ts <lote.json>`. La validación no abre una conexión. Para escribir, confirma el destino, sigue el [runbook de copias](docs/backup-runbook.md) y añade `--apply`. Mantén el archivo del lote fuera de Git.
+
+OCR, subida de documentos y sincronizaciones externas quedan fuera del alcance de la aplicación.

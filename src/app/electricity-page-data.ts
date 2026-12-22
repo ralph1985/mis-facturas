@@ -8,6 +8,7 @@ import type { ElectricityDashboardBill } from "@/lib/electricity-dashboard";
 import { parseElectricityFilters } from "@/lib/electricity-dashboard";
 import { requireSession } from "@/lib/require-session";
 import { groupGasSupplyPoints, maskSupplyPointCups } from "@/lib/supply-point";
+import { effectiveWaterKinds, maskWaterContract } from "@/lib/water-bill";
 
 export type PageOption = { id: string; name: string };
 export type SupplyOption = PageOption & { homeId: string; cups: string | null };
@@ -107,9 +108,16 @@ export async function loadSupplyData() {
     where: { name: "Meco" },
     select: { id: true, name: true },
   });
-  if (!meco) return { homes: [], providers: [], points: [], gasPoints: [] };
+  if (!meco)
+    return {
+      homes: [],
+      providers: [],
+      points: [],
+      gasPoints: [],
+      waterPoints: [],
+    };
 
-  const [providers, points, gasBills] = await Promise.all([
+  const [providers, points, gasBills, waterBills] = await Promise.all([
     db.energyProvider.findMany({
       where: { electricityBills: { some: { homeId: meco.id } } },
       orderBy: { name: "asc" },
@@ -141,16 +149,43 @@ export async function loadSupplyData() {
         issueDate: true,
       },
     }),
+    db.waterBill.findMany({
+      where: { homeId: meco.id, kind: { in: [...effectiveWaterKinds] } },
+      orderBy: [{ issueDate: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        provider: true,
+        contractNumber: true,
+        issueDate: true,
+      },
+    }),
   ]);
+  const waterContracts = new Map<
+    string,
+    { id: string; provider: string; maskedContract: string; issueDate: Date }
+  >();
+  for (const { id, provider, contractNumber, issueDate } of waterBills) {
+    const key = JSON.stringify([provider, contractNumber]);
+    if (!waterContracts.has(key)) {
+      waterContracts.set(key, {
+        id,
+        provider,
+        maskedContract: maskWaterContract(contractNumber),
+        issueDate,
+      });
+    }
+  }
   return {
     homes: [meco],
     providers: [
       ...new Set([
         ...providers.map(({ name }) => name),
         ...gasBills.map(({ provider }) => provider),
+        ...waterBills.map(({ provider }) => provider),
       ]),
     ],
     points,
     gasPoints: groupGasSupplyPoints(gasBills),
+    waterPoints: [...waterContracts.values()],
   };
 }

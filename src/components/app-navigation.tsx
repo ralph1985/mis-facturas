@@ -8,6 +8,7 @@ const links = [
   { href: "/", label: "Resumen" },
   { href: "/facturas", label: "Electricidad" },
   { href: "/gas", label: "Gas" },
+  { href: "/agua", label: "Agua" },
   { href: "/suministros", label: "Suministros" },
 ] as const;
 

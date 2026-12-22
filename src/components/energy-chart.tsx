@@ -5,9 +5,10 @@ import { formatEUR, formatKwh } from "@/lib/electricity-format";
 import { monthNames } from "@/lib/energy-period";
 
 type Month = { amount: number; consumption: number } | null;
-const series = [
+const supplies = [
   { key: "electricity", label: "Electricidad" },
   { key: "gas", label: "Gas" },
+  { key: "water", label: "Agua" },
 ] as const;
 const units = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 3 });
 
@@ -21,43 +22,46 @@ function stackLimit(value: number): number {
 export function EnergyChart({
   electricity,
   gas,
+  water,
   year,
 }: {
   electricity: Month[];
   gas: Month[];
+  water: Month[];
   year: number;
 }) {
   const monthId = useId();
   const [metric, setMetric] = useState<"amount" | "consumption">("amount");
-  const values = { electricity, gas };
-  const lastBilled = monthNames.findLastIndex(
-    (_, index) => electricity[index] !== null || gas[index] !== null,
+  const values = { electricity, gas, water };
+  const lastBilled = monthNames.findLastIndex((_, index) =>
+    supplies.some(({ key }) => values[key][index] !== null),
   );
   const [selected, setSelected] = useState(Math.max(lastBilled, 0));
   const isAmount = metric === "amount";
+  const series = isAmount
+    ? supplies
+    : supplies.filter(({ key }) => key !== "water");
   const format = isAmount ? formatEUR : formatKwh;
   const unit = isAmount ? "€" : "kWh";
 
-  const stacks = monthNames.map((name, month) => ({
-    name,
-    electricity: electricity[month]?.[metric] ?? 0,
-    gas: gas[month]?.[metric] ?? 0,
-  }));
+  const stacks = monthNames.map((name, month) => {
+    let positive = 0;
+    let negative = 0;
+    const bars = series.flatMap(({ key }) => {
+      const value = values[key][month]?.[metric] ?? 0;
+      if (!value) return [];
+      const offset = value > 0 ? positive : negative + value;
+      if (value > 0) positive += value;
+      else negative += value;
+      return [{ key, offset, height: Math.abs(value) }];
+    });
+    return { name, bars, positive, negative };
+  });
   const top = stackLimit(
-    Math.max(
-      0,
-      ...stacks.map(
-        (month) => Math.max(0, month.electricity) + Math.max(0, month.gas),
-      ),
-    ),
+    Math.max(0, ...stacks.map(({ positive }) => positive)),
   );
   const bottom = stackLimit(
-    Math.max(
-      0,
-      ...stacks.map(
-        (month) => Math.max(0, -month.electricity) + Math.max(0, -month.gas),
-      ),
-    ),
+    Math.max(0, ...stacks.map(({ negative }) => -negative)),
   );
   const range = top + bottom || 1;
   const baseline = bottom / range;
@@ -108,25 +112,16 @@ export function EnergyChart({
                 }
                 key={month.name}
               >
-                {series.map(({ key }, seriesIndex) => {
-                  const value = month[key];
-                  if (!value) return null;
-                  const previous = seriesIndex ? month.electricity : 0;
-                  const offset =
-                    value > 0
-                      ? Math.max(0, previous)
-                      : -Math.max(0, -previous) - Math.abs(value);
-                  return (
-                    <div
-                      className={`plot-bar supply-${key}`}
-                      key={key}
-                      style={{
-                        bottom: `${(baseline + offset / range) * 100}%`,
-                        height: `${(Math.abs(value) / range) * 100}%`,
-                      }}
-                    />
-                  );
-                })}
+                {month.bars.map(({ key, offset, height }) => (
+                  <div
+                    className={`plot-bar supply-${key}`}
+                    key={key}
+                    style={{
+                      bottom: `${(baseline + offset / range) * 100}%`,
+                      height: `${(height / range) * 100}%`,
+                    }}
+                  />
+                ))}
               </div>
             ))}
           </div>
