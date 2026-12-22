@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
@@ -11,6 +11,23 @@ const links = [
   { href: "/agua", label: "Agua" },
   { href: "/suministros", label: "Suministros" },
 ] as const;
+
+function TabPending({ label }: { label: string }) {
+  const { pending } = useLinkStatus();
+
+  return (
+    <>
+      <span
+        className="nav-progress"
+        data-pending={pending}
+        aria-hidden="true"
+      />
+      <span className="sr-only" role="status" aria-atomic="true">
+        {pending ? `Cargando ${label}` : ""}
+      </span>
+    </>
+  );
+}
 
 export function AppNavigation() {
   const pathname = usePathname();
@@ -39,8 +56,10 @@ export function AppNavigation() {
                 href={link.href}
                 className={`nav-link${active ? " active" : ""}`}
                 aria-current={active ? "page" : undefined}
+                aria-label={link.label}
               >
                 {link.label}
+                {!active && <TabPending label={link.label} />}
               </Link>
             );
           })}
@@ -59,10 +78,15 @@ export function AppNavigation() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isTab = links.some(({ href }) => href !== "/" && href === pathname);
+
   return (
     <div className="app-shell">
       <AppNavigation />
-      <main className="app-content">{children}</main>
+      <main className={isTab ? "app-content app-tab-content" : "app-content"}>
+        {children}
+      </main>
     </div>
   );
 }
