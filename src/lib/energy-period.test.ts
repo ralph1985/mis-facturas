@@ -31,9 +31,11 @@ describe("facturación mensual", () => {
 
   it("compara solo meses de emisión presentes en ambos años", () => {
     const invoices = [
+      invoice("2026-10-10", 60, 145),
       invoice("2026-01-03", 15.1, 20.25),
       invoice("2026-03-02", 75.1, 121),
       invoice("2025-01-02", 10.02, 12.125),
+      invoice("2025-10-10", 50, 100),
       invoice("2025-12-01", 120, 310),
     ];
     expect(
@@ -42,9 +44,9 @@ describe("facturación mensual", () => {
         monthlyEnergy(invoices, 2025),
       ),
     ).toEqual({
-      monthCount: 1,
-      current: { cents: 1510, wattHours: 20250, litres: 0, count: 1 },
-      previous: { cents: 1002, wattHours: 12125, litres: 0, count: 1 },
+      months: ["Enero", "Octubre"],
+      current: { cents: 7510, wattHours: 165250, litres: 0, count: 2 },
+      previous: { cents: 6002, wattHours: 112125, litres: 0, count: 2 },
     });
   });
   it("mantiene los metros cúbicos fuera de los kWh", () => {

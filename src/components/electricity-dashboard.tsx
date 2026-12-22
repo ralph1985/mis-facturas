@@ -60,6 +60,7 @@ type DashboardInvoice = Omit<InvoiceListItem, "href" | "supply" | "status"> & {
 };
 
 const yearOf = (date: Date) => date.getUTCFullYear();
+const monthList = new Intl.ListFormat("es-ES");
 const signedPercent = new Intl.NumberFormat("es-ES", {
   style: "percent",
   signDisplay: "exceptZero",
@@ -368,13 +369,17 @@ export function EnergyDashboard({
                     <span className="supply-mark" aria-hidden="true" />
                     {label}
                   </h3>
-                  {comparison.monthCount ? (
+                  {comparison.months.length ? (
                     <>
                       <p>
-                        {comparison.monthCount}{" "}
-                        {comparison.monthCount === 1
-                          ? "mes en común"
-                          : "meses en común"}
+                        {comparison.months.length === 1
+                          ? "Mes comparado: "
+                          : "Meses comparados: "}
+                        {monthList.format(
+                          comparison.months.map((month) =>
+                            month.toLocaleLowerCase("es-ES"),
+                          ),
+                        )}
                       </p>
                       <dl>
                         <div>
@@ -406,7 +411,7 @@ export function EnergyDashboard({
                       </dl>
                     </>
                   ) : (
-                    <p>Sin meses en común.</p>
+                    <p>Sin facturas del mismo mes en ambos años.</p>
                   )}
                 </div>
               ))}

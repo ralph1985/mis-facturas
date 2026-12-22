@@ -74,7 +74,7 @@ export function compareBillingMonths(
   );
 
   return {
-    monthCount: indexes.length,
+    months: indexes.map((index) => monthNames[index]),
     current: sumEnergy(indexes.map((index) => current[index])),
     previous: sumEnergy(indexes.map((index) => previous[index])),
   };
