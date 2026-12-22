@@ -66,6 +66,7 @@ export default async function GasBillsPage({
               </p>
             </div>
             <InvoiceList
+              highlightEdited
               invoices={visible.map((bill) => ({
                 ...bill,
                 href: `/gas/${bill.id}`,

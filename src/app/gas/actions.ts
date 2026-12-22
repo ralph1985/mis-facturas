@@ -54,5 +54,8 @@ export async function saveGasBill(
 
   revalidatePath("/gas");
   revalidatePath(`/gas/${saved.id}`);
-  redirect(invoiceSavedHref(`/gas/${saved.id}`), "replace");
+  redirect(
+    invoiceSavedHref(`/gas/${saved.id}`, { edited: id !== null }),
+    "replace",
+  );
 }

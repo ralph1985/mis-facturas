@@ -8,6 +8,8 @@ import {
   useReducedMotion,
 } from "motion/react";
 import * as m from "motion/react-m";
+import { isEditedInvoiceReceipt } from "@/lib/invoice-save-notice";
+import { rememberEditedInvoice } from "./invoice-history-list";
 
 export function InvoiceSavedStamp({ receipt }: { receipt: string }) {
   const reducedMotion = useReducedMotion();
@@ -18,6 +20,7 @@ export function InvoiceSavedStamp({ receipt }: { receipt: string }) {
     const show = window.requestAnimationFrame(() => {
       const url = new URL(window.location.href);
       if (url.searchParams.get("guardado") !== receipt) return;
+      if (isEditedInvoiceReceipt(receipt)) rememberEditedInvoice(url.pathname);
       url.searchParams.delete("guardado");
       window.history.replaceState(null, "", url);
       setVisible(true);
