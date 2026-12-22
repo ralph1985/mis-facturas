@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InvoiceBreakdown } from "@/components/invoice-breakdown";
 import {
   averageUnitPrice,
   costBreakdown,
@@ -168,47 +169,43 @@ export function ElectricityBillDetail({ bill }: { bill: BillDetail }) {
             </p>
           )}
         </article>
-        <aside className="card detail-card" aria-labelledby="breakdown-title">
-          <div className="section-header">
-            <div>
-              <p className="eyebrow">Desglose</p>
-              <h2 id="breakdown-title">Costes de la factura</h2>
-            </div>
-          </div>
-          {breakdown.length ? (
-            <dl className="supply-meta">
-              {breakdown.map((line) => (
-                <div key={line.category}>
-                  <dt>{line.category}</dt>
-                  <dd
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: 12,
-                    }}
-                  >
-                    <span>{formatEUR(line.amount)}</span>
-                    <span className="muted">
-                      {line.percentage.toLocaleString("es-ES", {
-                        maximumFractionDigits: 1,
-                      })}
-                      %
-                    </span>
-                  </dd>
-                  <div className="progress-line" aria-hidden="true">
-                    <span
-                      style={{ width: `${Math.min(line.percentage, 100)}%` }}
-                    />
+        <aside className="card detail-card" aria-label="Costes de la factura">
+          <InvoiceBreakdown title="Costes de la factura" open>
+            {breakdown.length ? (
+              <dl className="supply-meta">
+                {breakdown.map((line) => (
+                  <div key={line.category}>
+                    <dt>{line.category}</dt>
+                    <dd
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: 12,
+                      }}
+                    >
+                      <span>{formatEUR(line.amount)}</span>
+                      <span className="muted">
+                        {line.percentage.toLocaleString("es-ES", {
+                          maximumFractionDigits: 1,
+                        })}
+                        %
+                      </span>
+                    </dd>
+                    <div className="progress-line" aria-hidden="true">
+                      <span
+                        style={{ width: `${Math.min(line.percentage, 100)}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <div className="empty-state">
-              <h2>Sin líneas de coste</h2>
-              <p>Esta factura no tiene un desglose registrado.</p>
-            </div>
-          )}
+                ))}
+              </dl>
+            ) : (
+              <div className="empty-state">
+                <h3>Sin líneas de coste</h3>
+                <p>Esta factura no tiene un desglose registrado.</p>
+              </div>
+            )}
+          </InvoiceBreakdown>
         </aside>
       </section>
     </>

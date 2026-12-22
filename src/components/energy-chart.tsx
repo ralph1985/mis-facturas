@@ -1,6 +1,15 @@
 "use client";
 
 import { useId, useState } from "react";
+import {
+  AnimatePresence,
+  domMax,
+  LayoutGroup,
+  LazyMotion,
+  MotionConfig,
+  useReducedMotion,
+} from "motion/react";
+import * as m from "motion/react-m";
 import { formatEUR, formatKwh } from "@/lib/electricity-format";
 import { monthNames } from "@/lib/energy-period";
 
@@ -31,6 +40,11 @@ export function EnergyChart({
   year: number;
 }) {
   const monthId = useId();
+  const reducedMotion = useReducedMotion();
+  const transition = {
+    duration: reducedMotion ? 0 : 0.2,
+    ease: "easeOut" as const,
+  };
   const [metric, setMetric] = useState<"amount" | "consumption">("amount");
   const values = { electricity, gas, water };
   const lastBilled = monthNames.findLastIndex((_, index) =>
@@ -68,125 +82,161 @@ export function EnergyChart({
   const ticks = [...new Set([top || (bottom ? 0 : 1), top / 2, 0, -bottom])];
 
   return (
-    <section className="card ledger-chart" aria-labelledby="energy-trend">
-      <div className="ledger-panel-heading">
-        <h2 id="energy-trend">Facturación mensual</h2>
-        <div
-          className="chart-switch"
-          role="group"
-          aria-label="Unidad del gráfico"
-        >
-          <button
-            type="button"
-            aria-pressed={isAmount}
-            onClick={() => setMetric("amount")}
-          >
-            Euros
-          </button>
-          <button
-            type="button"
-            aria-pressed={!isAmount}
-            onClick={() => setMetric("consumption")}
-          >
-            kWh
-          </button>
-        </div>
-      </div>
-      <p className="ledger-caption">Por mes de emisión en {year}</p>
-      <div className="energy-plot" aria-hidden="true">
-        <div className="plot-body">
-          {ticks.map((tick) => (
-            <div
-              className="plot-tick"
-              key={tick}
-              style={{ bottom: `${((tick + bottom) / range) * 100}%` }}
-            >
-              <span>{units.format(tick)}</span>
-            </div>
-          ))}
-          <div className="plot-bars">
-            {stacks.map((month, index) => (
+    <LazyMotion features={domMax} strict>
+      <MotionConfig reducedMotion="user" transition={transition}>
+        <section className="card ledger-chart" aria-labelledby="energy-trend">
+          <div className="ledger-panel-heading">
+            <h2 id="energy-trend">Facturación mensual</h2>
+            <LayoutGroup id={monthId}>
               <div
-                className={
-                  index === selected ? "plot-month is-selected" : "plot-month"
-                }
-                key={month.name}
+                className="chart-switch"
+                role="group"
+                aria-label="Unidad del gráfico"
               >
-                {month.bars.map(({ key, offset, height }) => (
-                  <div
-                    className={`plot-bar supply-${key}`}
-                    key={key}
-                    style={{
-                      bottom: `${(baseline + offset / range) * 100}%`,
-                      height: `${(height / range) * 100}%`,
-                    }}
-                  />
+                {(
+                  [
+                    ["amount", "Euros"],
+                    ["consumption", "kWh"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={metric === value}
+                    onClick={() => setMetric(value)}
+                  >
+                    {metric === value ? (
+                      <m.span
+                        className="chart-switch-indicator"
+                        layoutId={
+                          reducedMotion ? undefined : "metric-indicator"
+                        }
+                        initial={false}
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    {label}
+                  </button>
                 ))}
               </div>
-            ))}
+            </LayoutGroup>
           </div>
-        </div>
-        <div className="plot-labels">
-          {monthNames.map((month) => (
-            <span key={month}>{month.slice(0, 3)}</span>
-          ))}
-        </div>
-      </div>
-      <div className="chart-readout">
-        <div className="chart-month-select">
-          <label htmlFor={monthId}>Mes</label>
-          <select
-            id={monthId}
-            value={selected}
-            onChange={(event) => setSelected(Number(event.currentTarget.value))}
-          >
-            {monthNames.map((month, index) => (
-              <option key={month} value={index}>
-                {month}
-              </option>
-            ))}
-          </select>
-        </div>
-        <dl aria-live="polite">
-          {series.map(({ key, label }) => (
-            <div className={`supply-${key}`} key={key}>
-              <dt>
-                <span className="supply-mark" aria-hidden="true" />
-                {label}
-              </dt>
-              <dd>{format(values[key][selected]?.[metric])}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      <details className="chart-data">
-        <summary>Ver datos del gráfico</summary>
-        <table className="month-ledger">
-          <caption className="sr-only">
-            Facturación mensual de {year} en {unit}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Mes</th>
-              {series.map(({ key, label }) => (
-                <th key={key} scope="col">
-                  {label}
-                </th>
+          <p className="ledger-caption">Por mes de emisión en {year}</p>
+          <div className="energy-plot" aria-hidden="true">
+            <div className="plot-body">
+              {ticks.map((tick) => (
+                <div
+                  className="plot-tick"
+                  key={tick}
+                  style={{ bottom: `${((tick + bottom) / range) * 100}%` }}
+                >
+                  <span>{units.format(tick)}</span>
+                </div>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {monthNames.map((name, index) => (
-              <tr key={name}>
-                <th scope="row">{name}</th>
-                {series.map(({ key }) => (
-                  <td key={key}>{format(values[key][index]?.[metric])}</td>
+              <div className="plot-bars">
+                {stacks.map((month, index) => (
+                  <div className="plot-month" key={month.name}>
+                    {index === selected ? (
+                      <m.div
+                        className="plot-month-highlight"
+                        layoutId={
+                          reducedMotion
+                            ? undefined
+                            : `${monthId}-month-highlight`
+                        }
+                        initial={false}
+                      />
+                    ) : null}
+                    <AnimatePresence initial={false}>
+                      {month.bars.map(({ key, offset, height }) => (
+                        <m.div
+                          className={`plot-bar supply-${key}`}
+                          key={key}
+                          layout={!reducedMotion}
+                          initial={reducedMotion ? false : { opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          style={{
+                            bottom: `${(baseline + offset / range) * 100}%`,
+                            height: `${(height / range) * 100}%`,
+                          }}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </div>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-    </section>
+              </div>
+            </div>
+            <div className="plot-labels">
+              {monthNames.map((month, index) => (
+                <span
+                  className={index === selected ? "is-selected" : undefined}
+                  key={month}
+                >
+                  {month.slice(0, 3)}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="chart-readout">
+            <div className="chart-month-select">
+              <label htmlFor={monthId}>Mes</label>
+              <select
+                id={monthId}
+                value={selected}
+                onChange={(event) =>
+                  setSelected(Number(event.currentTarget.value))
+                }
+              >
+                {monthNames.map((month, index) => (
+                  <option key={month} value={index}>
+                    {month}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <dl aria-live="polite">
+              {series.map(({ key, label }) => (
+                <div className={`supply-${key}`} key={key}>
+                  <dt>
+                    <span className="supply-mark" aria-hidden="true" />
+                    {label}
+                  </dt>
+                  <dd>{format(values[key][selected]?.[metric])}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <details className="chart-data">
+            <summary>Ver datos del gráfico</summary>
+            <table className="month-ledger">
+              <caption className="sr-only">
+                Facturación mensual de {year} en {unit}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Mes</th>
+                  {series.map(({ key, label }) => (
+                    <th key={key} scope="col">
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {monthNames.map((name, index) => (
+                  <tr key={name}>
+                    <th scope="row">{name}</th>
+                    {series.map(({ key }) => (
+                      <td key={key}>{format(values[key][index]?.[metric])}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </section>
+      </MotionConfig>
+    </LazyMotion>
   );
 }

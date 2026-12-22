@@ -311,7 +311,7 @@ button {
   text-align: center;
   background: #fbfdfb;
 }
-.empty-state h2 {
+.empty-state :is(h2, h3) {
   font-size: 1.15rem;
   margin-bottom: 7px;
 }
@@ -325,6 +325,9 @@ button {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
   gap: 20px;
+}
+.detail-grid > aside {
+  align-self: start;
 }
 .detail-card {
   padding: 25px;
@@ -630,10 +633,6 @@ button {
   margin-top: 24px;
 }
 
-.gas-bill-breakdown h2 {
-  margin-bottom: 12px;
-}
-
 .gas-pdf-link {
   margin-top: 16px;
 }
@@ -885,6 +884,8 @@ button {
 }
 
 .chart-switch button {
+  position: relative;
+  isolation: isolate;
   min-width: 3rem;
   min-height: 30px;
   padding-inline: 8px;
@@ -897,8 +898,16 @@ button {
 }
 
 .chart-switch button[aria-pressed="true"] {
-  background: var(--accent-dark);
   color: white;
+}
+
+.chart-switch-indicator {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 4px;
+  background: var(--accent-dark);
+  pointer-events: none;
 }
 
 .energy-plot {
@@ -946,7 +955,10 @@ button {
   position: relative;
 }
 
-.plot-month.is-selected {
+.plot-month-highlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background: #235d4c13;
   border-inline: 1px solid #235d4c43;
 }
@@ -963,6 +975,46 @@ button {
   text-align: center;
   font-size: 0.66rem;
   color: var(--muted);
+}
+
+.plot-labels .is-selected {
+  color: var(--accent-dark);
+  font-weight: 750;
+}
+
+.invoice-breakdown > summary {
+  cursor: pointer;
+  padding-block: 4px;
+  margin-bottom: 4px;
+}
+
+.invoice-breakdown > summary h2 {
+  display: inline;
+  font-size: 1.125rem;
+}
+
+@supports selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .invoice-breakdown::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 220ms ease,
+        opacity 160ms ease,
+        content-visibility 220ms allow-discrete;
+    }
+
+    .invoice-breakdown[open]::details-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .invoice-breakdown-body {
+      min-height: 0;
+      overflow: clip;
+    }
+  }
 }
 
 .chart-readout {
@@ -1234,4 +1286,27 @@ button {
     flex-wrap: wrap;
     row-gap: 0;
   }
+}
+
+.invoice-save-status {
+  position: fixed;
+  inset: auto max(18px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) auto;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.invoice-save-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 3px double currentColor;
+  border-radius: 3px;
+  color: var(--accent-dark);
+  background: #f3f8f2;
+  font-size: 0.86rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
 }

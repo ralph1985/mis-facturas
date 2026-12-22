@@ -1,3 +1,9 @@
+import { InvoiceBreakdown } from "@/components/invoice-breakdown";
+import { InvoiceSavedStamp } from "@/components/invoice-saved-stamp";
+import {
+  getInvoiceSaveReceipt,
+  type InvoiceSaveSearchParams,
+} from "@/lib/invoice-save-notice";
 import Link from "next/link";
 import { WaterPdfForm } from "@/components/water-pdf-form";
 import { formatDate, formatEUR } from "@/lib/electricity-format";
@@ -18,10 +24,14 @@ const unitPrice = new Intl.NumberFormat("es-ES", {
 
 export default async function WaterBillPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<InvoiceSaveSearchParams>;
 }) {
-  const bill = await loadWaterBill((await params).id);
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const bill = await loadWaterBill(id);
+  const receipt = getInvoiceSaveReceipt(query);
   const pdf = safeHttpUrl.safeParse(bill.pdfUrl);
   const details = [
     ["Emisión", formatDate(bill.issueDate)],
@@ -53,6 +63,7 @@ export default async function WaterBillPage({
 
   return (
     <>
+      {receipt ? <InvoiceSavedStamp key={receipt} receipt={receipt} /> : null}
       <div className="page-heading">
         <h1>Factura de agua</h1>
         <Link href="/agua" className="button button-secondary">
@@ -103,49 +114,48 @@ export default async function WaterBillPage({
             </div>
           ))}
         </dl>
-        <section
-          className="gas-bill-breakdown"
-          aria-labelledby="water-breakdown"
-        >
-          <h2 id="water-breakdown">Desglose</h2>
-          <dl className="gas-cost-list">
-            {breakdown.map(([label, amount]) =>
-              amount === null ? null : (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{formatEUR(amount.toNumber())}</dd>
-                </div>
-              ),
-            )}
-          </dl>
-        </section>
-        {bill.lines.length ? (
-          <details className="chart-data">
-            <summary>Ver servicios y tramos</summary>
+        <div className="gas-bill-breakdown">
+          <InvoiceBreakdown title="Desglose" open>
             <dl className="gas-cost-list">
-              {bill.lines.map((line) => (
-                <div key={line.id}>
-                  <dt>
-                    {waterCostLabels[line.category]} ·{" "}
-                    {line.kind === "USAGE"
-                      ? `Bloque ${line.block}`
-                      : "Cuota fija"}
-                    <span className="muted">
-                      {formatDate(line.periodStart)} a{" "}
-                      {formatDate(line.periodEnd)}
-                    </span>
-                    {line.quantityM3 !== null && line.unitPrice !== null ? (
-                      <span className="muted">
-                        {formatWaterVolume(line.quantityM3.toNumber())} ×{" "}
-                        {unitPrice.format(line.unitPrice.toNumber())} €/m³
-                      </span>
-                    ) : null}
-                  </dt>
-                  <dd>{formatEUR(line.amount.toNumber())}</dd>
-                </div>
-              ))}
+              {breakdown.map(([label, amount]) =>
+                amount === null ? null : (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{formatEUR(amount.toNumber())}</dd>
+                  </div>
+                ),
+              )}
             </dl>
-          </details>
+          </InvoiceBreakdown>
+        </div>
+        {bill.lines.length ? (
+          <div className="chart-data">
+            <InvoiceBreakdown title="Ver servicios y tramos">
+              <dl className="gas-cost-list">
+                {bill.lines.map((line) => (
+                  <div key={line.id}>
+                    <dt>
+                      {waterCostLabels[line.category]} ·{" "}
+                      {line.kind === "USAGE"
+                        ? `Bloque ${line.block}`
+                        : "Cuota fija"}
+                      <span className="muted">
+                        {formatDate(line.periodStart)} a{" "}
+                        {formatDate(line.periodEnd)}
+                      </span>
+                      {line.quantityM3 !== null && line.unitPrice !== null ? (
+                        <span className="muted">
+                          {formatWaterVolume(line.quantityM3.toNumber())} ×{" "}
+                          {unitPrice.format(line.unitPrice.toNumber())} €/m³
+                        </span>
+                      ) : null}
+                    </dt>
+                    <dd>{formatEUR(line.amount.toNumber())}</dd>
+                  </div>
+                ))}
+              </dl>
+            </InvoiceBreakdown>
+          </div>
         ) : null}
         <section className="gas-bill-breakdown" aria-label="PDF de la factura">
           {pdf.success && pdf.data ? (

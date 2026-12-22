@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { invoiceSavedHref } from "@/lib/invoice-save-notice";
 import { getDb } from "@/lib/db";
 import { safeHttpUrl } from "@/lib/electricity-validation";
 import { requireSession } from "@/lib/require-session";
@@ -22,5 +23,5 @@ export async function saveWaterPdf(
   if (updated.count !== 1) return "No se ha encontrado la factura de agua.";
 
   revalidatePath(`/agua/${id}`);
-  redirect(`/agua/${id}`, "replace");
+  redirect(invoiceSavedHref(`/agua/${id}`), "replace");
 }
