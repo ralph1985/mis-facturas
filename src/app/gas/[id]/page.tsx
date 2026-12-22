@@ -1,3 +1,9 @@
+import { InvoiceBreakdown } from "@/components/invoice-breakdown";
+import { InvoiceSavedStamp } from "@/components/invoice-saved-stamp";
+import {
+  getInvoiceSaveReceipt,
+  type InvoiceSaveSearchParams,
+} from "@/lib/invoice-save-notice";
 import Link from "next/link";
 import {
   formatDate,
@@ -40,10 +46,14 @@ function readingDetails(
 
 export default async function GasBillPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<InvoiceSaveSearchParams>;
 }) {
-  const bill = await loadGasBill((await params).id);
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const bill = await loadGasBill(id);
+  const receipt = getInvoiceSaveReceipt(query);
   const pdf = safeHttpUrl.safeParse(bill.pdfUrl);
   const details = [
     ["Emisión", formatDate(bill.issueDate)],
@@ -97,6 +107,7 @@ export default async function GasBillPage({
 
   return (
     <>
+      {receipt ? <InvoiceSavedStamp key={receipt} receipt={receipt} /> : null}
       <div className="page-heading">
         <h1>Factura de gas</h1>
         <div className="form-actions">
@@ -128,47 +139,48 @@ export default async function GasBillPage({
           ))}
         </dl>
         {bill.costLines.length > 0 ? (
-          <section className="gas-bill-breakdown">
-            <h2>Desglose de costes</h2>
-            <dl className="gas-cost-list">
-              {bill.costLines.map((line) => (
-                <div key={line.id}>
-                  <dt>
-                    {line.description}
-                    {line.periodStart && line.periodEnd ? (
-                      <span className="muted">
-                        {formatDate(line.periodStart)} –{" "}
-                        {formatDate(line.periodEnd)}
-                      </span>
-                    ) : null}
-                    {line.quantity !== null &&
-                    line.unitPrice !== null &&
-                    line.rateUnit ? (
-                      <span className="muted">
-                        {line.rateUnit === "PERCENT"
-                          ? formatEUR(Number(line.quantity))
-                          : volumeFormatter.format(Number(line.quantity))}
-                        {line.rateUnit === "DAY"
-                          ? " días"
-                          : line.rateUnit === "KWH"
-                            ? " kWh"
-                            : ""}
-                        {" × "}
-                        {rateFormatter.format(Number(line.unitPrice))}{" "}
-                        {gasRateLabels[line.rateUnit]}
-                      </span>
-                    ) : null}
-                  </dt>
-                  <dd>{formatEUR(Number(line.amount))}</dd>
-                </div>
-              ))}
-            </dl>
-            {!breakdownTotal.equals(bill.totalAmount) ? (
-              <p className="muted">
-                El desglose suma {formatEUR(Number(breakdownTotal))}.
-              </p>
-            ) : null}
-          </section>
+          <div className="gas-bill-breakdown">
+            <InvoiceBreakdown title="Desglose de costes" open>
+              <dl className="gas-cost-list">
+                {bill.costLines.map((line) => (
+                  <div key={line.id}>
+                    <dt>
+                      {line.description}
+                      {line.periodStart && line.periodEnd ? (
+                        <span className="muted">
+                          {formatDate(line.periodStart)} –{" "}
+                          {formatDate(line.periodEnd)}
+                        </span>
+                      ) : null}
+                      {line.quantity !== null &&
+                      line.unitPrice !== null &&
+                      line.rateUnit ? (
+                        <span className="muted">
+                          {line.rateUnit === "PERCENT"
+                            ? formatEUR(Number(line.quantity))
+                            : volumeFormatter.format(Number(line.quantity))}
+                          {line.rateUnit === "DAY"
+                            ? " días"
+                            : line.rateUnit === "KWH"
+                              ? " kWh"
+                              : ""}
+                          {" × "}
+                          {rateFormatter.format(Number(line.unitPrice))}{" "}
+                          {gasRateLabels[line.rateUnit]}
+                        </span>
+                      ) : null}
+                    </dt>
+                    <dd>{formatEUR(Number(line.amount))}</dd>
+                  </div>
+                ))}
+              </dl>
+              {!breakdownTotal.equals(bill.totalAmount) ? (
+                <p className="muted">
+                  El desglose suma {formatEUR(Number(breakdownTotal))}.
+                </p>
+              ) : null}
+            </InvoiceBreakdown>
+          </div>
         ) : null}
         {pdf.success && pdf.data ? (
           <a

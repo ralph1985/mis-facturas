@@ -1,3 +1,8 @@
+import { InvoiceSavedStamp } from "@/components/invoice-saved-stamp";
+import {
+  getInvoiceSaveReceipt,
+  type InvoiceSaveSearchParams,
+} from "@/lib/invoice-save-notice";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/require-session";
 import { AppShell } from "@/components/app-navigation";
@@ -8,11 +13,14 @@ export const dynamic = "force-dynamic";
 
 export default async function InvoiceDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<InvoiceSaveSearchParams>;
 }) {
   await requireSession();
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const receipt = getInvoiceSaveReceipt(query);
   const bill = await loadElectricityBill(id);
   if (!bill) notFound();
   const detail = {
@@ -44,6 +52,7 @@ export default async function InvoiceDetailPage({
   };
   return (
     <AppShell>
+      {receipt ? <InvoiceSavedStamp key={receipt} receipt={receipt} /> : null}
       <ElectricityBillDetail bill={detail} />
     </AppShell>
   );

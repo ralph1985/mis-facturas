@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { invoiceSavedHref } from "@/lib/invoice-save-notice";
 import { getDb } from "@/lib/db";
 import { requireSession } from "@/lib/require-session";
 import { normalizeElectricityText } from "@/lib/electricity";
@@ -242,7 +243,7 @@ async function saveElectricityBill(
   revalidatePath("/facturas");
   revalidatePath("/");
   revalidatePath(`/facturas/${savedId}`);
-  redirect(`/facturas/${savedId}`);
+  redirect(invoiceSavedHref(`/facturas/${savedId}`));
 }
 
 export async function createElectricityBill(

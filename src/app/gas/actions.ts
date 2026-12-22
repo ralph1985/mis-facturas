@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { invoiceSavedHref } from "@/lib/invoice-save-notice";
 import { getDb } from "@/lib/db";
 import { parseGasBill, prepareGasBill } from "@/lib/gas-bill";
 import { requireSession } from "@/lib/require-session";
@@ -53,5 +54,5 @@ export async function saveGasBill(
 
   revalidatePath("/gas");
   revalidatePath(`/gas/${saved.id}`);
-  redirect(`/gas/${saved.id}`, "replace");
+  redirect(invoiceSavedHref(`/gas/${saved.id}`), "replace");
 }
