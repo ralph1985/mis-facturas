@@ -20,6 +20,7 @@ Apply these project-specific rules when analysing electricity invoices or review
 - Do not silently adjust line items to make them reconcile with a total. Preserve the source values and record the discrepancy for review.
 - Keep provenance for extracted values, including the source document and relevant page or section when available.
 - Distinguish an invoice fact from an interpretation or normalization; leave unsupported fields unset rather than guessing.
+- Use the invoice's estimated charge date for `paymentDate` when a confirmed payment date is unavailable. Preserve any confirmed payment date and leave the field unset if neither date is available.
 - Verify the corrected or imported record against the source document and the user-visible application view before reporting completion.
 - Do not expose full household identifiers, connection strings, credentials, or unnecessary invoice contents in chat or logs.
 
