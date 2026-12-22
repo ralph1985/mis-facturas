@@ -1,6 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  AnimatePresence,
+  domMax,
+  LazyMotion,
+  MotionConfig,
+  useReducedMotion,
+} from "motion/react";
+import * as m from "motion/react-m";
 
 const storageKey = "mis-facturas:edited-invoice";
 const highlightDuration = 2400;
@@ -37,9 +45,14 @@ function findEditedInvoice(list: HTMLUListElement) {
   }
 }
 
-export function InvoiceHistoryList({ children }: { children: ReactNode }) {
+export function InvoiceHistoryList({
+  rows,
+}: {
+  rows: { href: string; content: ReactNode }[];
+}) {
   const list = useRef<HTMLUListElement>(null);
   const [announced, setAnnounced] = useState(false);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     let row: Element | undefined;
@@ -63,13 +76,31 @@ export function InvoiceHistoryList({ children }: { children: ReactNode }) {
       window.clearTimeout(dismiss);
       row?.removeAttribute("data-recently-edited");
     };
-  }, [children]);
+  }, [rows]);
 
   return (
     <>
-      <ul className="invoice-list" ref={list}>
-        {children}
-      </ul>
+      <LazyMotion features={domMax} strict>
+        <MotionConfig
+          reducedMotion="user"
+          transition={{ duration: reducedMotion ? 0 : 0.2, ease: "easeOut" }}
+        >
+          <ul className="invoice-list" ref={list}>
+            <AnimatePresence initial={false}>
+              {rows.map(({ href, content }) => (
+                <m.li
+                  key={href}
+                  layout={reducedMotion ? false : "position"}
+                  initial={reducedMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                >
+                  {content}
+                </m.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        </MotionConfig>
+      </LazyMotion>
       <span className="sr-only" role="status" aria-atomic="true">
         {announced ? "Factura recién editada resaltada en el listado." : ""}
       </span>

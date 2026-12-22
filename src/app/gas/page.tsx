@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { InvoiceList } from "@/components/invoice-list";
 import { formatEUR, formatKwh } from "@/lib/electricity-format";
@@ -40,10 +41,15 @@ export default async function GasBillsPage({
           <p className="empty-state">Todavía no hay facturas de gas.</p>
         ) : (
           <>
-            <form className="filters" method="get">
+            <Form className="filters" action="/gas" scroll={false}>
               <div className="field">
                 <label htmlFor="gas-year">Año de emisión</label>
-                <select id="gas-year" name="year" defaultValue={selectedYear}>
+                <select
+                  id="gas-year"
+                  key={selectedYear}
+                  name="year"
+                  defaultValue={selectedYear}
+                >
                   <option value="">Todos los años</option>
                   {years.map((item) => (
                     <option key={item}>{item}</option>
@@ -56,7 +62,7 @@ export default async function GasBillsPage({
               >
                 Aplicar filtro
               </button>
-            </form>
+            </Form>
             <div className="section-header gas-summary">
               <p>
                 <strong>{formatEUR(total)}</strong> de gasto
