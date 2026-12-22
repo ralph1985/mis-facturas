@@ -3,7 +3,7 @@ import type { Viewport } from "next";
 export const pwa = {
   name: "Mis Facturas",
   shortName: "Mis Facturas",
-  description: "Consulta privada de tus facturas de electricidad y gas.",
+  description: "Consulta privada de tus facturas de electricidad, gas y agua.",
   startUrl: "/",
   scope: "/",
   themeColor: "#235d4c",

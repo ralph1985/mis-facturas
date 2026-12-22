@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ArrowRightIcon,
   FlameIcon,
+  DropIcon,
   LightningIcon,
 } from "@phosphor-icons/react/ssr";
 import {
@@ -21,6 +22,7 @@ import {
   sumEnergy,
 } from "@/lib/energy-period";
 import type { ElectricityDashboardBill } from "@/lib/electricity-dashboard";
+import { formatWaterUnitPrice, formatWaterVolume } from "@/lib/water-bill";
 import { EnergyChart } from "./energy-chart";
 import { InvoiceList, type InvoiceListItem } from "./invoice-list";
 
@@ -49,7 +51,7 @@ export function ElectricityInvoiceList({
   return <InvoiceList invoices={bills.map(electricityInvoice)} />;
 }
 
-type GasInvoice = Omit<InvoiceListItem, "href" | "supply" | "status"> & {
+type DashboardInvoice = Omit<InvoiceListItem, "href" | "supply" | "status"> & {
   id: string;
 };
 
@@ -74,17 +76,21 @@ function comparisonLabel(
 export function EnergyDashboard({
   electricity,
   gas,
+  water,
   requestedYear,
   home,
 }: {
   electricity: ElectricityDashboardBill[];
-  gas: GasInvoice[];
+  gas: DashboardInvoice[];
+  water: DashboardInvoice[];
   requestedYear?: string;
   home: string;
 }) {
   const years = [
     ...new Set(
-      [...electricity, ...gas].map(({ issueDate }) => yearOf(issueDate)),
+      [...electricity, ...gas, ...water].map(({ issueDate }) =>
+        yearOf(issueDate),
+      ),
     ),
   ].sort((a, b) => b - a);
   const year =
@@ -94,6 +100,7 @@ export function EnergyDashboard({
   const effective = selectEffectiveElectricityBills(electricity);
   const powerMonths = monthlyEnergy(effective, year);
   const gasMonths = monthlyEnergy(gas, year);
+  const waterMonths = monthlyEnergy(water, year);
   const supplies = [
     {
       label: "Electricidad",
@@ -120,14 +127,25 @@ export function EnergyDashboard({
         ?.issueDate,
       comparison: compareBillingMonths(gasMonths, monthlyEnergy(gas, year - 1)),
     },
+    {
+      label: "Agua",
+      kind: "water",
+      Icon: DropIcon,
+      href: `/agua?year=${year}`,
+      add: null,
+      totals: sumEnergy(waterMonths),
+      latest: water.find(({ issueDate }) => yearOf(issueDate) === year)
+        ?.issueDate,
+      comparison: compareBillingMonths(
+        waterMonths,
+        monthlyEnergy(water, year - 1),
+      ),
+    },
   ];
-  const [power, gasSupply] = supplies;
-  const total = power.totals.cents + gasSupply.totals.cents;
-  const count = power.totals.count + gasSupply.totals.count;
-  const share =
-    total > 0 && supplies.every(({ totals }) => totals.cents >= 0)
-      ? (power.totals.cents / total) * 100
-      : null;
+  const total = supplies.reduce((sum, item) => sum + item.totals.cents, 0);
+  const count = supplies.reduce((sum, item) => sum + item.totals.count, 0);
+  const showShare =
+    total > 0 && supplies.every(({ totals }) => totals.cents >= 0);
   const recent = [
     ...effective
       .filter(({ issueDate }) => yearOf(issueDate) === year)
@@ -138,6 +156,13 @@ export function EnergyDashboard({
         ...bill,
         href: `/gas/${bill.id}`,
         supply: "Gas",
+      })),
+    ...water
+      .filter(({ issueDate }) => yearOf(issueDate) === year)
+      .map((bill): InvoiceListItem => ({
+        ...bill,
+        href: `/agua/${bill.id}`,
+        supply: "Agua",
       })),
   ]
     .sort((a, b) => b.issueDate.getTime() - a.issueDate.getTime())
@@ -175,18 +200,20 @@ export function EnergyDashboard({
           <h2>Gasto facturado en {year}</h2>
           <strong>{formatEUR(total / 100)}</strong>
           <p>
-            {count} {count === 1 ? "factura" : "facturas"} · Electricidad y gas
+            {count} {count === 1 ? "factura" : "facturas"} · Electricidad, gas y
+            agua
           </p>
-          {share !== null ? (
+          {showShare ? (
             <div className="total-split" aria-hidden="true">
-              <span
-                className="supply-electricity"
-                style={{ width: `${share}%` }}
-              />
-              <span
-                className="supply-gas"
-                style={{ width: `${100 - share}%` }}
-              />
+              {supplies
+                .filter(({ totals }) => totals.cents > 0)
+                .map(({ kind, totals }) => (
+                  <span
+                    key={kind}
+                    className={`supply-${kind}`}
+                    style={{ width: `${(totals.cents / total) * 100}%` }}
+                  />
+                ))}
             </div>
           ) : null}
         </div>
@@ -205,17 +232,26 @@ export function EnergyDashboard({
                   <dl>
                     <div>
                       <dt>Consumo</dt>
-                      <dd>{formatKwh(totals.wattHours / 1000)}</dd>
+                      <dd>
+                        {kind === "water"
+                          ? formatWaterVolume(totals.litres / 1000)
+                          : formatKwh(totals.wattHours / 1000)}
+                      </dd>
                     </div>
                     <div>
                       <dt>Coste medio</dt>
                       <dd>
-                        {formatUnitPrice(
-                          averageUnitPrice(
-                            totals.cents / 100,
-                            totals.wattHours / 1000,
-                          ),
-                        )}
+                        {kind === "water"
+                          ? formatWaterUnitPrice(
+                              totals.cents / 100,
+                              totals.litres / 1000,
+                            )
+                          : formatUnitPrice(
+                              averageUnitPrice(
+                                totals.cents / 100,
+                                totals.wattHours / 1000,
+                              ),
+                            )}
                       </dd>
                     </div>
                   </dl>
@@ -237,13 +273,15 @@ export function EnergyDashboard({
                     <ArrowRightIcon size={15} aria-hidden="true" />
                   </Link>
                 ) : null}
-                <Link href={add} className="table-link">
-                  Añadir
-                  <span className="sr-only">
-                    {" "}
-                    factura de {label.toLowerCase()}
-                  </span>
-                </Link>
+                {add ? (
+                  <Link href={add} className="table-link">
+                    Añadir
+                    <span className="sr-only">
+                      {" "}
+                      factura de {label.toLowerCase()}
+                    </span>
+                  </Link>
+                ) : null}
               </div>
             </article>
           ))}
@@ -256,6 +294,7 @@ export function EnergyDashboard({
             key={year}
             electricity={chartSeries(powerMonths)}
             gas={chartSeries(gasMonths)}
+            water={chartSeries(waterMonths)}
             year={year}
           />
           <section
@@ -297,10 +336,14 @@ export function EnergyDashboard({
                           <dt>Consumo</dt>
                           <dd>
                             {comparisonLabel(
-                              comparison.current.wattHours,
-                              comparison.previous.wattHours,
+                              kind === "water"
+                                ? comparison.current.litres
+                                : comparison.current.wattHours,
+                              kind === "water"
+                                ? comparison.previous.litres
+                                : comparison.previous.wattHours,
                               1000,
-                              formatKwh,
+                              kind === "water" ? formatWaterVolume : formatKwh,
                             )}
                           </dd>
                         </div>

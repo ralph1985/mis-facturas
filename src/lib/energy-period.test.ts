@@ -20,8 +20,13 @@ describe("facturación mensual", () => {
       2026,
     );
     expect(months[0]).toBeNull();
-    expect(months[2]).toEqual({ cents: 0, wattHours: 0, count: 2 });
-    expect(sumEnergy(months)).toEqual({ cents: 0, wattHours: 0, count: 2 });
+    expect(months[2]).toEqual({ cents: 0, wattHours: 0, litres: 0, count: 2 });
+    expect(sumEnergy(months)).toEqual({
+      cents: 0,
+      wattHours: 0,
+      litres: 0,
+      count: 2,
+    });
   });
 
   it("compara solo meses de emisión presentes en ambos años", () => {
@@ -38,8 +43,26 @@ describe("facturación mensual", () => {
       ),
     ).toEqual({
       monthCount: 1,
-      current: { cents: 1510, wattHours: 20250, count: 1 },
-      previous: { cents: 1002, wattHours: 12125, count: 1 },
+      current: { cents: 1510, wattHours: 20250, litres: 0, count: 1 },
+      previous: { cents: 1002, wattHours: 12125, litres: 0, count: 1 },
+    });
+  });
+  it("mantiene los metros cúbicos fuera de los kWh", () => {
+    const months = monthlyEnergy(
+      [
+        {
+          issueDate: new Date("2026-03-01"),
+          totalAmount: 25,
+          consumptionM3: 7.25,
+        },
+      ],
+      2026,
+    );
+    expect(sumEnergy(months)).toEqual({
+      cents: 2500,
+      wattHours: 0,
+      litres: 7250,
+      count: 1,
     });
   });
 });

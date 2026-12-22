@@ -11,7 +11,8 @@ import { loadSupplyData } from "@/app/electricity-page-data";
 export const dynamic = "force-dynamic";
 
 export default async function SuppliesPage() {
-  const { homes, providers, points, gasPoints } = await loadSupplyData();
+  const { homes, providers, points, gasPoints, waterPoints } =
+    await loadSupplyData();
   const home = homes[0]?.name;
 
   return (
@@ -87,7 +88,31 @@ export default async function SuppliesPage() {
             </dl>
           </article>
         ))}
-        {!points.length && !gasPoints.length ? (
+        {waterPoints.map((point) => (
+          <article className="card supply-card" key={`water-${point.id}`}>
+            <p className="eyebrow">{home}</p>
+            <h2>Agua</h2>
+            <dl className="supply-meta">
+              <div>
+                <dt>Contrato</dt>
+                <dd>{point.maskedContract}</dd>
+              </div>
+              <div>
+                <dt>Proveedor</dt>
+                <dd>{point.provider}</dd>
+              </div>
+              <div>
+                <dt>Última factura</dt>
+                <dd>
+                  <Link href={`/agua/${point.id}`} className="table-link">
+                    {formatDate(point.issueDate)}
+                  </Link>
+                </dd>
+              </div>
+            </dl>
+          </article>
+        ))}
+        {!points.length && !gasPoints.length && !waterPoints.length ? (
           <p className="card empty-state">No hay puntos de suministro.</p>
         ) : null}
       </section>
@@ -101,7 +126,7 @@ export default async function SuppliesPage() {
           <p>{homes.map((item) => item.name).join(" · ") || "—"}</p>
         </article>
         <article className="card settings-card">
-          <h2>Comercializadoras</h2>
+          <h2>Proveedores</h2>
           <p>{providers.join(" · ") || "—"}</p>
         </article>
       </section>

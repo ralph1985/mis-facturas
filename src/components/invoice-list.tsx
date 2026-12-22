@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatDate, formatEUR, formatKwh } from "@/lib/electricity-format";
+import { formatWaterVolume } from "@/lib/water-bill";
 
 export type InvoiceListItem = {
   href: string;
@@ -7,9 +8,11 @@ export type InvoiceListItem = {
   issueDate: Date;
   invoiceNumber?: string | null;
   totalAmount: number;
-  consumptionKwh: number;
-  supply?: "Electricidad" | "Gas";
-  status?: "Anulada" | "Rectificativa";
+  consumptionKwh?: number;
+  consumptionM3?: number | null;
+  supply?: "Electricidad" | "Gas" | "Agua";
+  status?:
+    "Anulada" | "Rectificativa" | "Sustitutiva" | "Anulación" | "Anticipo";
 };
 
 export function InvoiceList({ invoices }: { invoices: InvoiceListItem[] }) {
@@ -33,9 +36,13 @@ export function InvoiceList({ invoices }: { invoices: InvoiceListItem[] }) {
             </span>
             <span className="invoice-figures">
               <strong>{formatEUR(bill.totalAmount)}</strong>
-              <span className="invoice-meta">
-                {formatKwh(bill.consumptionKwh)}
-              </span>
+              {bill.consumptionM3 != null || bill.consumptionKwh != null ? (
+                <span className="invoice-meta">
+                  {bill.consumptionM3 != null
+                    ? formatWaterVolume(bill.consumptionM3)
+                    : formatKwh(bill.consumptionKwh)}
+                </span>
+              ) : null}
             </span>
           </Link>
         </li>

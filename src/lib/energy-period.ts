@@ -1,12 +1,14 @@
 type EnergyInvoice = {
   issueDate: Date;
   totalAmount: number;
-  consumptionKwh: number;
+  consumptionKwh?: number;
+  consumptionM3?: number | null;
 };
 
 type EnergyTotals = {
   cents: number;
   wattHours: number;
+  litres: number;
   count: number;
 };
 
@@ -36,9 +38,15 @@ export function monthlyEnergy(
   for (const invoice of invoices) {
     if (invoice.issueDate.getUTCFullYear() !== year) continue;
     const index = invoice.issueDate.getUTCMonth();
-    const month = (months[index] ??= { cents: 0, wattHours: 0, count: 0 });
+    const month = (months[index] ??= {
+      cents: 0,
+      wattHours: 0,
+      litres: 0,
+      count: 0,
+    });
     month.cents += Math.round(invoice.totalAmount * 100);
-    month.wattHours += Math.round(invoice.consumptionKwh * 1000);
+    month.wattHours += Math.round((invoice.consumptionKwh ?? 0) * 1000);
+    month.litres += Math.round((invoice.consumptionM3 ?? 0) * 1000);
     month.count++;
   }
 
@@ -46,11 +54,12 @@ export function monthlyEnergy(
 }
 
 export function sumEnergy(months: readonly EnergyMonth[]): EnergyTotals {
-  const total = { cents: 0, wattHours: 0, count: 0 };
+  const total = { cents: 0, wattHours: 0, litres: 0, count: 0 };
   for (const month of months) {
     if (!month) continue;
     total.cents += month.cents;
     total.wattHours += month.wattHours;
+    total.litres += month.litres;
     total.count += month.count;
   }
   return total;
