@@ -6,8 +6,8 @@ export const pwa = {
   description: "Consulta privada de tus facturas de electricidad y gas.",
   startUrl: "/",
   scope: "/",
-  themeColor: "#2f7d68",
-  backgroundColor: "#f6f8f5",
+  themeColor: "#235d4c",
+  backgroundColor: "#f7f4ed",
 } as const;
 
 export const pwaViewport: Viewport = {

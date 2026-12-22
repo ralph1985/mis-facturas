@@ -9,8 +9,8 @@ describe("PWA configuration", () => {
       description: "Consulta privada de tus facturas de electricidad y gas.",
       startUrl: "/",
       scope: "/",
-      themeColor: "#2f7d68",
-      backgroundColor: "#f6f8f5",
+      themeColor: "#235d4c",
+      backgroundColor: "#f7f4ed",
     });
   });
 
@@ -18,7 +18,7 @@ describe("PWA configuration", () => {
     expect(pwaViewport).toEqual({
       width: "device-width",
       initialScale: 1,
-      themeColor: "#2f7d68",
+      themeColor: "#235d4c",
     });
     expect(pwaAppleWebApp).toEqual({
       capable: true,
