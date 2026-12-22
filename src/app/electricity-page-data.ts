@@ -7,7 +7,7 @@ import {
 import type { ElectricityDashboardBill } from "@/lib/electricity-dashboard";
 import { parseElectricityFilters } from "@/lib/electricity-dashboard";
 import { requireSession } from "@/lib/require-session";
-import { maskSupplyPointCups } from "@/lib/supply-point";
+import { groupGasSupplyPoints, maskSupplyPointCups } from "@/lib/supply-point";
 
 export type PageOption = { id: string; name: string };
 export type SupplyOption = PageOption & { homeId: string; cups: string | null };
@@ -107,30 +107,50 @@ export async function loadSupplyData() {
     where: { name: "Meco" },
     select: { id: true, name: true },
   });
-  if (!meco) return { homes: [], providers: [], points: [] };
+  if (!meco) return { homes: [], providers: [], points: [], gasPoints: [] };
 
-  const [providers, points] = await Promise.all([
+  const [providers, points, gasBills] = await Promise.all([
     db.energyProvider.findMany({
       where: { electricityBills: { some: { homeId: meco.id } } },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, market: true, address: true },
+      select: { name: true },
     }),
     db.electricitySupplyPoint.findMany({
       where: { homeId: meco.id },
       orderBy: { cups: "asc" },
       select: {
         id: true,
-        homeId: true,
         cups: true,
         distributor: true,
         addressLine: true,
         postalCode: true,
         city: true,
-        region: true,
         contractedPowerP1: true,
         contractedPowerP2: true,
       },
     }),
+    db.gasBill.findMany({
+      where: { homeId: meco.id },
+      orderBy: [{ issueDate: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        cups: true,
+        provider: true,
+        tariff: true,
+        accessTariff: true,
+        issueDate: true,
+      },
+    }),
   ]);
-  return { homes: [meco], providers, points };
+  return {
+    homes: [meco],
+    providers: [
+      ...new Set([
+        ...providers.map(({ name }) => name),
+        ...gasBills.map(({ provider }) => provider),
+      ]),
+    ],
+    points,
+    gasPoints: groupGasSupplyPoints(gasBills),
+  };
 }

@@ -18,3 +18,29 @@ export function formatContractedPower(value: unknown): string {
     ? `${parsed.toLocaleString("es-ES", { maximumFractionDigits: 3 })} kW`
     : "—";
 }
+
+type GasSupplyInvoice = {
+  id: string;
+  cups: string | null;
+  provider: string;
+  tariff: string | null;
+  accessTariff: string | null;
+  issueDate: Date;
+};
+
+/** Invoices must be ordered from the newest to the oldest. */
+export function groupGasSupplyPoints(invoices: GasSupplyInvoice[]) {
+  const points = new Map<
+    string,
+    Omit<GasSupplyInvoice, "cups"> & { maskedCups: string }
+  >();
+
+  for (const { cups, ...invoice } of invoices) {
+    const key = cups?.trim().toUpperCase();
+    if (key && !points.has(key)) {
+      points.set(key, { ...invoice, maskedCups: maskSupplyPointCups(key) });
+    }
+  }
+
+  return [...points.values()];
+}
