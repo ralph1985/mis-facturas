@@ -122,18 +122,23 @@ export function EnergyChart({
             </LayoutGroup>
           </div>
           <p className="ledger-caption">Por mes de emisión en {year}</p>
-          <div className="energy-plot" aria-hidden="true">
+          <div className="energy-plot">
             <div className="plot-body">
               {ticks.map((tick) => (
                 <div
                   className="plot-tick"
+                  aria-hidden="true"
                   key={tick}
                   style={{ bottom: `${((tick + bottom) / range) * 100}%` }}
                 >
                   <span>{units.format(tick)}</span>
                 </div>
               ))}
-              <div className="plot-bars">
+              <div
+                className="plot-bars"
+                role="radiogroup"
+                aria-label="Mes del gráfico"
+              >
                 {stacks.map((month, index) => (
                   <div className="plot-month" key={month.name}>
                     {index === selected ? (
@@ -163,18 +168,28 @@ export function EnergyChart({
                         />
                       ))}
                     </AnimatePresence>
+                    <input
+                      className="plot-month-target"
+                      id={`${monthId}-plot-${index}`}
+                      name={`${monthId}-plot`}
+                      type="radio"
+                      aria-label={month.name}
+                      checked={index === selected}
+                      onChange={() => setSelected(index)}
+                    />
                   </div>
                 ))}
               </div>
             </div>
-            <div className="plot-labels">
+            <div className="plot-labels" aria-hidden="true">
               {monthNames.map((month, index) => (
-                <span
+                <label
                   className={index === selected ? "is-selected" : undefined}
+                  htmlFor={`${monthId}-plot-${index}`}
                   key={month}
                 >
                   {month.slice(0, 3)}
-                </span>
+                </label>
               ))}
             </div>
           </div>

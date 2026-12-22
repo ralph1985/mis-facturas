@@ -243,7 +243,7 @@ async function saveElectricityBill(
   revalidatePath("/facturas");
   revalidatePath("/");
   revalidatePath(`/facturas/${savedId}`);
-  redirect(invoiceSavedHref(`/facturas/${savedId}`));
+  redirect(invoiceSavedHref(`/facturas/${savedId}`, { edited: isUpdate }));
 }
 
 export async function createElectricityBill(

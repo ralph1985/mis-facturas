@@ -48,7 +48,9 @@ export function ElectricityInvoiceList({
 }: {
   bills: ElectricityDashboardBill[];
 }) {
-  return <InvoiceList invoices={bills.map(electricityInvoice)} />;
+  return (
+    <InvoiceList invoices={bills.map(electricityInvoice)} highlightEdited />
+  );
 }
 
 type DashboardInvoice = Omit<InvoiceListItem, "href" | "supply" | "status"> & {

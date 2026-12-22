@@ -23,5 +23,5 @@ export async function saveWaterPdf(
   if (updated.count !== 1) return "No se ha encontrado la factura de agua.";
 
   revalidatePath(`/agua/${id}`);
-  redirect(invoiceSavedHref(`/agua/${id}`), "replace");
+  redirect(invoiceSavedHref(`/agua/${id}`, { edited: true }), "replace");
 }

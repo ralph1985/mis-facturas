@@ -1036,6 +1036,28 @@ button {
   position: relative;
 }
 
+.plot-month-target {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.plot-month:has(.plot-month-target:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .plot-month:hover {
+    background: var(--surface-muted);
+  }
+}
+
 .plot-month-highlight {
   position: absolute;
   inset: 0;
@@ -1056,6 +1078,10 @@ button {
   text-align: center;
   font-size: 0.66rem;
   color: var(--muted);
+}
+
+.plot-labels label {
+  cursor: pointer;
 }
 
 .plot-labels .is-selected {
@@ -1240,6 +1266,30 @@ button {
 
 .invoice-list a:hover {
   background: var(--surface-muted);
+}
+
+.invoice-list a[data-recently-edited] {
+  scroll-margin-block: 5rem 1rem;
+  background-color: var(--accent-soft);
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .invoice-list a[data-recently-edited] {
+    animation: invoice-edit-highlight 2400ms ease-out both;
+  }
+}
+
+@keyframes invoice-edit-highlight {
+  75% {
+    background-color: var(--accent-soft);
+    box-shadow: inset 3px 0 var(--accent);
+  }
+
+  to {
+    background-color: transparent;
+    box-shadow: inset 3px 0 transparent;
+  }
 }
 
 .invoice-list a:hover .invoice-identity strong {

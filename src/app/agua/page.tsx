@@ -79,7 +79,7 @@ export default async function WaterPage({
                 consumo
               </p>
             </div>
-            <InvoiceList invoices={effective.map(invoice)} />
+            <InvoiceList invoices={effective.map(invoice)} highlightEdited />
           </>
         ) : (
           <p className="empty-state">
@@ -93,7 +93,7 @@ export default async function WaterPage({
             <h2 id="water-other">Anulaciones y anticipos</h2>
           </div>
           <p className="muted">Fuera del total de facturación y consumo.</p>
-          <InvoiceList invoices={other.map(invoice)} />
+          <InvoiceList invoices={other.map(invoice)} highlightEdited />
         </section>
       ) : null}
     </>
