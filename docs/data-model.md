@@ -28,6 +28,8 @@ Tiene una fila de control fija. `revokedBefore` invalida todas las sesiones emit
 
 ## Integridad y operaciones
 
+- El gas usa `GasBill` y `GasBillCostLine`, vinculadas al hogar. Cada número de factura es único por hogar y comercializadora normalizada. La factura conserva el consumo facturado en kWh, el volumen en m³, el factor de conversión, las lecturas con sus fechas y tipos, y la tarifa con su peaje de acceso cuando figuran en el documento.
+- Cada línea de gas puede indicar categoría, fechas del tramo, cantidad, precio y unidad. El desglose admite importes negativos, como descuentos, y conserva separados los cargos extraordinarios. Si el desglose difiere del importe facturado, la ficha muestra ambos importes.
 - Las relaciones de facturas y puntos de suministro se mantienen mediante claves foráneas.
 - Las líneas de coste son únicas por factura y categoría.
 - Las anulaciones y rectificativas se expresan con `status` y `originalBillId`; no se deben inferir desde el número visible de factura.

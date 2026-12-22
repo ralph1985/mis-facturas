@@ -752,3 +752,67 @@ button {
     flex: 1;
   }
 }
+
+.gas-list {
+  list-style: none;
+}
+
+.gas-list a,
+.gas-cost-list div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.gas-list a:hover strong:first-child {
+  text-decoration: underline;
+}
+
+.gas-list a > span {
+  display: grid;
+}
+
+.gas-list a > span:last-child,
+.gas-cost-list dd {
+  text-align: right;
+}
+
+.gas-list .muted {
+  font-size: 0.85rem;
+}
+
+.gas-summary {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.gas-bill-breakdown {
+  margin-top: 24px;
+}
+
+.gas-bill-breakdown h2 {
+  margin-bottom: 12px;
+}
+
+.gas-pdf-link {
+  margin-top: 16px;
+}
+
+.gas-cost-input {
+  margin-bottom: 16px;
+}
+
+.gas-cost-input summary {
+  cursor: pointer;
+  color: var(--accent-dark);
+  margin-bottom: 8px;
+}
+
+.gas-cost-list .muted {
+  display: block;
+  font-size: 0.85rem;
+}

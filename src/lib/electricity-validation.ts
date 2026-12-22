@@ -65,7 +65,7 @@ const dateValue = z.preprocess(
 
 const optionalDate = dateValue.optional();
 
-const safeHttpUrl = z.preprocess(
+export const safeHttpUrl = z.preprocess(
   (value) => {
     if (
       value === undefined ||
