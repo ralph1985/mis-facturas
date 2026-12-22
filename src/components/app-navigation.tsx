@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
+  { href: "/", label: "Resumen" },
   { href: "/facturas", label: "Electricidad" },
   { href: "/gas", label: "Gas" },
   { href: "/suministros", label: "Suministros" },
@@ -28,16 +29,20 @@ export function AppNavigation() {
           <span>Mis Facturas</span>
         </Link>
         <nav className="nav-links" aria-label="Navegación principal">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`nav-link${pathname.startsWith(link.href) ? " active" : ""}`}
-              aria-current={pathname.startsWith(link.href) ? "page" : undefined}
-            >
-              {link.label}
-            </Link>
-          ))}
+          {links.map((link) => {
+            const active =
+              pathname === link.href || pathname.startsWith(`${link.href}/`);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`nav-link${active ? " active" : ""}`}
+                aria-current={active ? "page" : undefined}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
         <div className="nav-actions">
           <Link href="/ajustes" className="nav-settings">
