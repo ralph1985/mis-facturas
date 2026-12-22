@@ -6,7 +6,7 @@ import {
   type ElectricitySearchParams,
 } from "@/lib/electricity-dashboard";
 import { AppShell } from "@/components/app-navigation";
-import { BillsTable } from "@/components/electricity-dashboard";
+import { ElectricityInvoiceList } from "@/components/electricity-dashboard";
 import { shouldShowHomeSelector } from "@/lib/home-selection";
 import { loadElectricityDashboard } from "../electricity-page-data";
 
@@ -38,15 +38,10 @@ export default async function InvoicesPage({
     <AppShell>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Histórico</p>
-          <h1>Facturas</h1>
-          <p className="lede">
-            Revisa todas tus facturas de electricidad, con filtros sencillos
-            para encontrar lo que buscas.
-          </p>
+          <h1>Facturas de electricidad</h1>
         </div>
         <Link href="/facturas/nueva" className="button button-primary">
-          + Nueva factura
+          Nueva factura eléctrica
         </Link>
       </div>
       <section
@@ -113,11 +108,8 @@ export default async function InvoicesPage({
                   ? "factura encontrada"
                   : "facturas encontradas"}
               </p>
-              <p className="muted">
-                Ordenadas por emisión, más recientes primero
-              </p>
             </div>
-            <BillsTable bills={data.bills} />
+            <ElectricityInvoiceList bills={data.bills} />
           </>
         ) : (
           <div className="empty-state">

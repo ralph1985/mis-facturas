@@ -11,3 +11,24 @@ export async function loadGasBill(id: string) {
   if (!bill) notFound();
   return bill;
 }
+
+export async function loadGasBills() {
+  await requireSession();
+  const bills = await getDb().gasBill.findMany({
+    where: { home: { name: "Meco" } },
+    orderBy: [{ issueDate: "desc" }, { id: "desc" }],
+    select: {
+      id: true,
+      issueDate: true,
+      invoiceNumber: true,
+      provider: true,
+      totalAmount: true,
+      consumptionKwh: true,
+    },
+  });
+  return bills.map((bill) => ({
+    ...bill,
+    totalAmount: Number(bill.totalAmount),
+    consumptionKwh: Number(bill.consumptionKwh),
+  }));
+}
