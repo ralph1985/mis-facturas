@@ -2,6 +2,7 @@ const PRIVATE_ROUTE_PATTERNS = [
   /^\/$/,
   /^\/facturas(?:\/[^/]+)?(?:\/editar)?$/,
   /^\/facturas\/nueva$/,
+  /^\/gas(?:\/[^/]+(?:\/editar)?)?$/,
   /^\/suministros$/,
   /^\/ajustes$/,
 ] as const;

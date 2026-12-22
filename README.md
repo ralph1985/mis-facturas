@@ -1,6 +1,6 @@
 # Mis Facturas
 
-Aplicación privada para consultar y gestionar facturas de electricidad. El proyecto es independiente de cualquier aplicación de referencia y no comparte sus secretos, base de datos ni migraciones.
+Aplicación privada para consultar y gestionar facturas de electricidad y gas. El proyecto es independiente de cualquier aplicación de referencia y no comparte sus secretos, base de datos ni migraciones.
 
 ## Requisitos
 
@@ -119,4 +119,6 @@ La restauración sigue siendo manual: confirma siempre el destino, detén las es
 - Los intentos fallidos se agrupan por una clave HMAC, no por una IP en claro. El adaptador Prisma usa `LoginRateLimit` y debe operar con upsert/transacción en producción.
 - No se registran códigos, hashes, URLs de conexión, filas de facturas ni identificadores domésticos completos.
 
-El alcance inicial es electricidad. Gas, agua, OCR, subida de documentos y sincronizaciones externas no forman parte de este producto.
+La sección **Gas** permite dar de alta y editar facturas, consultar gasto y consumo por año, y guardar el desglose y un enlace al PDF. Introduce el consumo facturado en kWh y, si figura en la factura, el volumen en m³. Para la fecha de cargo se puede usar la estimada que indica el PDF cuando todavía no haya una fecha confirmada.
+
+Agua, OCR, subida de documentos y sincronizaciones externas quedan fuera del alcance de la aplicación.
