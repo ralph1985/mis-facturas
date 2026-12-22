@@ -140,6 +140,7 @@ button {
   gap: 5px;
 }
 .nav-link {
+  position: relative;
   color: var(--muted);
   padding: 9px 12px;
   border-bottom: 2px solid transparent;
@@ -150,6 +151,86 @@ button {
 .nav-link.active {
   color: var(--accent-dark);
   border-bottom-color: var(--accent);
+}
+
+.nav-progress {
+  pointer-events: none;
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 2px;
+  background: var(--accent-soft);
+  opacity: 0;
+  transition: opacity 0s;
+}
+
+.nav-progress[data-pending="true"] {
+  opacity: 1;
+  transition-delay: 100ms;
+}
+
+.nav-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 100%;
+  background: var(--accent);
+}
+
+.dashboard-loading-card {
+  display: grid;
+  gap: 18px;
+  margin-top: 16px;
+  padding: clamp(16px, 4vw, 30px);
+}
+
+.dashboard-loading-card > span {
+  display: block;
+  width: 65%;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--surface-muted);
+}
+
+.dashboard-loading-card > span:first-child {
+  width: 42%;
+  height: 24px;
+}
+
+.dashboard-loading-card > span:last-child {
+  width: 84%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-progress[data-pending="true"]::after {
+    width: 34%;
+    animation: nav-progress 850ms ease-in-out infinite alternate;
+  }
+
+  .app-tab-content {
+    animation: tab-arrival 160ms ease-out;
+  }
+
+  .dashboard-loading-card {
+    animation: dashboard-loading 1.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes nav-progress {
+  to {
+    transform: translateX(-194%);
+  }
+}
+
+@keyframes tab-arrival {
+  from {
+    opacity: 0.7;
+  }
+}
+
+@keyframes dashboard-loading {
+  to {
+    opacity: 0.72;
+  }
 }
 .nav-actions {
   display: flex;
