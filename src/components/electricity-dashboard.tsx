@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import {
   ArrowRightIcon,
@@ -23,6 +24,7 @@ import {
 } from "@/lib/energy-period";
 import type { ElectricityDashboardBill } from "@/lib/electricity-dashboard";
 import { formatWaterUnitPrice, formatWaterVolume } from "@/lib/water-bill";
+import { AnnualSummary } from "./annual-summary";
 import { EnergyChart } from "./energy-chart";
 import { InvoiceList, type InvoiceListItem } from "./invoice-list";
 
@@ -80,12 +82,14 @@ export function EnergyDashboard({
   gas,
   water,
   requestedYear,
+  requestedComparisonYear,
   home,
 }: {
   electricity: ElectricityDashboardBill[];
   gas: DashboardInvoice[];
   water: DashboardInvoice[];
   requestedYear?: string;
+  requestedComparisonYear?: string;
   home: string;
 }) {
   const years = [
@@ -99,6 +103,15 @@ export function EnergyDashboard({
     years.find((value) => String(value) === requestedYear) ??
     years[0] ??
     new Date().getUTCFullYear();
+  const comparisonYears = years.filter((candidate) => candidate !== year);
+  const selectedComparisonYear = comparisonYears.find(
+    (candidate) => String(candidate) === requestedComparisonYear,
+  );
+  const comparisonYear =
+    selectedComparisonYear ??
+    comparisonYears.find((candidate) => candidate < year) ??
+    comparisonYears[0] ??
+    year - 1;
   const effective = selectEffectiveElectricityBills(electricity);
   const powerMonths = monthlyEnergy(effective, year);
   const gasMonths = monthlyEnergy(gas, year);
@@ -115,7 +128,7 @@ export function EnergyDashboard({
         ?.issueDate,
       comparison: compareBillingMonths(
         powerMonths,
-        monthlyEnergy(effective, year - 1),
+        monthlyEnergy(effective, comparisonYear),
       ),
     },
     {
@@ -127,7 +140,10 @@ export function EnergyDashboard({
       totals: sumEnergy(gasMonths),
       latest: gas.find(({ issueDate }) => yearOf(issueDate) === year)
         ?.issueDate,
-      comparison: compareBillingMonths(gasMonths, monthlyEnergy(gas, year - 1)),
+      comparison: compareBillingMonths(
+        gasMonths,
+        monthlyEnergy(gas, comparisonYear),
+      ),
     },
     {
       label: "Agua",
@@ -140,7 +156,7 @@ export function EnergyDashboard({
         ?.issueDate,
       comparison: compareBillingMonths(
         waterMonths,
-        monthlyEnergy(water, year - 1),
+        monthlyEnergy(water, comparisonYear),
       ),
     },
   ];
@@ -181,10 +197,22 @@ export function EnergyDashboard({
       <header className="page-heading energy-heading">
         <h1>Facturas de {home}</h1>
         {years.length > 0 ? (
-          <form method="get" className="year-filter">
+          <Form action="/" className="year-filter" scroll={false}>
+            {selectedComparisonYear !== undefined ? (
+              <input
+                type="hidden"
+                name="comparar"
+                value={selectedComparisonYear}
+              />
+            ) : null}
             <div className="field">
               <label htmlFor="overview-year">Año de emisión</label>
-              <select id="overview-year" name="year" defaultValue={year}>
+              <select
+                id="overview-year"
+                key={year}
+                name="year"
+                defaultValue={year}
+              >
                 {years.map((value) => (
                   <option key={value}>{value}</option>
                 ))}
@@ -193,20 +221,20 @@ export function EnergyDashboard({
             <button type="submit" className="button button-secondary">
               Ver año
             </button>
-          </form>
+          </Form>
         ) : null}
       </header>
 
-      <section className="energy-summary" aria-label={`Resumen de ${year}`}>
+      <AnnualSummary year={year}>
         <div className="energy-total">
           <h2>Gasto facturado en {year}</h2>
-          <strong>{formatEUR(total / 100)}</strong>
-          <p>
+          <strong data-annual-figure>{formatEUR(total / 100)}</strong>
+          <p data-annual-figure>
             {count} {count === 1 ? "factura" : "facturas"} · Electricidad, gas y
             agua
           </p>
           {showShare ? (
-            <div className="total-split" aria-hidden="true">
+            <div className="total-split" aria-hidden="true" data-annual-figure>
               {supplies
                 .filter(({ totals }) => totals.cents > 0)
                 .map(({ kind, totals }) => (
@@ -228,13 +256,13 @@ export function EnergyDashboard({
               </h2>
               {totals.count ? (
                 <>
-                  <p className="supply-amount">
+                  <p className="supply-amount" data-annual-figure>
                     {formatEUR(totals.cents / 100)}
                   </p>
                   <dl>
                     <div>
                       <dt>Consumo</dt>
-                      <dd>
+                      <dd data-annual-figure>
                         {kind === "water"
                           ? formatWaterVolume(totals.litres / 1000)
                           : formatKwh(totals.wattHours / 1000)}
@@ -242,7 +270,7 @@ export function EnergyDashboard({
                     </div>
                     <div>
                       <dt>Coste medio</dt>
-                      <dd>
+                      <dd data-annual-figure>
                         {kind === "water"
                           ? formatWaterUnitPrice(
                               totals.cents / 100,
@@ -288,7 +316,7 @@ export function EnergyDashboard({
             </article>
           ))}
         </div>
-      </section>
+      </AnnualSummary>
 
       {count ? (
         <div className="energy-columns">
@@ -303,10 +331,36 @@ export function EnergyDashboard({
             className="card ledger-comparison"
             aria-labelledby="annual-comparison"
           >
-            <h2 id="annual-comparison">Comparación con {year - 1}</h2>
+            <h2 id="annual-comparison">Comparación con {comparisonYear}</h2>
             <p className="ledger-caption">
-              Solo meses con facturas en ambos años.
+              Para cada suministro, solo cuentan los meses que tienen facturas
+              en los dos años.
             </p>
+            {comparisonYears.length ? (
+              <Form
+                action="/"
+                className="year-filter comparison-year-filter"
+                scroll={false}
+              >
+                <input type="hidden" name="year" value={year} />
+                <div className="field">
+                  <label htmlFor="comparison-year">Año de comparación</label>
+                  <select
+                    id="comparison-year"
+                    key={comparisonYear}
+                    name="comparar"
+                    defaultValue={comparisonYear}
+                  >
+                    {comparisonYears.map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </select>
+                </div>
+                <button type="submit" className="button button-secondary">
+                  Comparar
+                </button>
+              </Form>
+            ) : null}
             <div className="comparison-list">
               {supplies.map(({ kind, label, comparison }) => (
                 <div key={kind} className={`comparison-group supply-${kind}`}>

@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { requireSession } from "@/lib/require-session";
 import { electricityHref } from "@/lib/electricity";
@@ -51,11 +52,16 @@ export default async function InvoicesPage({
         <h2 id="invoice-list-title" className="sr-only">
           Listado de facturas
         </h2>
-        <form className="filters" method="get">
+        <Form className="filters" action="/facturas" scroll={false}>
           {shouldShowHomeSelector(data.homes.length) ? (
             <div className="field">
               <label htmlFor="home">Hogar</label>
-              <select id="home" name="home" defaultValue={filters.homeId ?? ""}>
+              <select
+                id="home"
+                key={filters.homeId ?? ""}
+                name="home"
+                defaultValue={filters.homeId ?? ""}
+              >
                 <option value="">Todos los hogares</option>
                 {data.homes.map((home) => (
                   <option key={home.id} value={home.id}>
@@ -69,6 +75,7 @@ export default async function InvoicesPage({
             <label htmlFor="year">Año</label>
             <select
               id="year"
+              key={filters.year ?? ""}
               name="year"
               defaultValue={filters.year ? String(filters.year) : ""}
             >
@@ -84,6 +91,7 @@ export default async function InvoicesPage({
             <label htmlFor="q">Buscar</label>
             <input
               id="q"
+              key={filters.query ?? ""}
               name="q"
               type="search"
               placeholder="Proveedor, número o referencia"
@@ -94,11 +102,11 @@ export default async function InvoicesPage({
             Aplicar filtros
           </button>
           {currentPath !== "/facturas" ? (
-            <Link className="filter-reset" href="/facturas">
+            <Link className="filter-reset" href="/facturas" scroll={false}>
               Limpiar filtros
             </Link>
           ) : null}
-        </form>
+        </Form>
         {data.bills.length ? (
           <>
             <div className="section-header">

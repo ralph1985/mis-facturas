@@ -1,3 +1,4 @@
+import Form from "next/form";
 import { InvoiceList, type InvoiceListItem } from "@/components/invoice-list";
 import { formatEUR } from "@/lib/electricity-format";
 import {
@@ -50,10 +51,15 @@ export default async function WaterPage({
       <section className="card section-card" aria-labelledby="water-list">
         <h2 id="water-list">Facturas vigentes</h2>
         {bills.length > 0 ? (
-          <form className="filters" method="get">
+          <Form className="filters" action="/agua" scroll={false}>
             <div className="field">
               <label htmlFor="water-year">Año de emisión</label>
-              <select id="water-year" name="year" defaultValue={selected}>
+              <select
+                id="water-year"
+                key={selected}
+                name="year"
+                defaultValue={selected}
+              >
                 <option value="">Todos los años</option>
                 {years.map((item) => (
                   <option key={item}>{item}</option>
@@ -66,7 +72,7 @@ export default async function WaterPage({
             >
               Aplicar filtro
             </button>
-          </form>
+          </Form>
         ) : null}
         {effective.length ? (
           <>

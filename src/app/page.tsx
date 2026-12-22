@@ -8,7 +8,10 @@ import { EnergyDashboard } from "@/components/electricity-dashboard";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = Promise<{ year?: string | string[] }>;
+type SearchParams = Promise<{
+  year?: string | string[];
+  comparar?: string | string[];
+}>;
 
 export default async function HomePage({
   searchParams,
@@ -48,7 +51,7 @@ async function DashboardContent({
 }: {
   searchParams: SearchParams;
 }) {
-  const [{ year }, electricity, gas, water] = await Promise.all([
+  const [{ year, comparar }, electricity, gas, water] = await Promise.all([
     searchParams,
     loadElectricityDashboard(),
     loadGasBills(),
@@ -62,6 +65,9 @@ async function DashboardContent({
         gas={gas}
         water={water}
         requestedYear={typeof year === "string" ? year : undefined}
+        requestedComparisonYear={
+          typeof comparar === "string" ? comparar : undefined
+        }
         home={electricity.meco?.name ?? "Meco"}
       />
     </div>

@@ -23,8 +23,9 @@ export function InvoiceList({
   invoices: InvoiceListItem[];
   highlightEdited?: boolean;
 }) {
-  const rows = invoices.map((bill) => (
-    <li key={bill.href}>
+  const rows = invoices.map((bill) => ({
+    href: bill.href,
+    content: (
       <Link href={bill.href}>
         <span className="invoice-identity">
           <strong>{bill.provider || "Comercializadora sin indicar"}</strong>
@@ -50,12 +51,16 @@ export function InvoiceList({
           ) : null}
         </span>
       </Link>
-    </li>
-  ));
+    ),
+  }));
 
   return highlightEdited ? (
-    <InvoiceHistoryList>{rows}</InvoiceHistoryList>
+    <InvoiceHistoryList rows={rows} />
   ) : (
-    <ul className="invoice-list">{rows}</ul>
+    <ul className="invoice-list">
+      {rows.map(({ href, content }) => (
+        <li key={href}>{content}</li>
+      ))}
+    </ul>
   );
 }
