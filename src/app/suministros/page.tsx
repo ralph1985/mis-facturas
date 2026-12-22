@@ -1,72 +1,95 @@
-import { requireSession } from "@/lib/require-session";
+import Link from "next/link";
 import { AppShell } from "@/components/app-navigation";
 import {
   formatContractedPower,
   formatSupplyPointValue,
   maskSupplyPointCups,
 } from "@/lib/supply-point";
+import { formatDate } from "@/lib/electricity-format";
 import { loadSupplyData } from "@/app/electricity-page-data";
 
 export const dynamic = "force-dynamic";
 
 export default async function SuppliesPage() {
-  await requireSession();
-  const { homes, providers, points } = await loadSupplyData();
+  const { homes, providers, points, gasPoints } = await loadSupplyData();
+  const home = homes[0]?.name;
+
   return (
     <AppShell>
       <div className="page-heading">
-        <div>
-          <p className="eyebrow">Suministros</p>
-          <h1>Tus puntos de suministro</h1>
-          <p className="lede">
-            Información útil para reconocer cada instalación, sin mostrar
-            identificadores completos.
-          </p>
-        </div>
+        <h1>Suministros</h1>
       </div>
       <section className="supply-grid" aria-label="Puntos de suministro">
-        {points.length ? (
-          points.map((point) => {
-            const home = homes.find((item) => item.id === point.homeId);
-            return (
-              <article className="card supply-card" key={point.id}>
-                <p className="eyebrow">{home?.name || "Hogar"}</p>
-                <h2>{maskSupplyPointCups(point.cups)}</h2>
-                <dl className="supply-meta">
-                  <div>
-                    <dt>Distribuidora</dt>
-                    <dd>{formatSupplyPointValue(point.distributor)}</dd>
-                  </div>
-                  <div>
-                    <dt>Dirección</dt>
-                    <dd>
-                      {formatSupplyPointValue(
-                        [point.addressLine, point.postalCode, point.city]
-                          .filter(Boolean)
-                          .join(", "),
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Potencia contratada</dt>
-                    <dd>
-                      {formatContractedPower(point.contractedPowerP1)} ·{" "}
-                      {formatContractedPower(point.contractedPowerP2)}
-                    </dd>
-                  </div>
-                </dl>
-              </article>
-            );
-          })
-        ) : (
-          <div className="card empty-state">
-            <h2>No hay puntos de suministro</h2>
-            <p>
-              Cuando se importe o registre un suministro, aparecerá aquí con el
-              CUPS parcialmente oculto.
-            </p>
-          </div>
-        )}
+        {points.map((point) => (
+          <article className="card supply-card" key={point.id}>
+            <p className="eyebrow">{home}</p>
+            <h2>Electricidad</h2>
+            <dl className="supply-meta">
+              <div>
+                <dt>CUPS</dt>
+                <dd>{maskSupplyPointCups(point.cups)}</dd>
+              </div>
+              <div>
+                <dt>Distribuidora</dt>
+                <dd>{formatSupplyPointValue(point.distributor)}</dd>
+              </div>
+              <div>
+                <dt>Dirección</dt>
+                <dd>
+                  {formatSupplyPointValue(
+                    [point.addressLine, point.postalCode, point.city]
+                      .filter(Boolean)
+                      .join(", "),
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Potencia contratada</dt>
+                <dd>
+                  {formatContractedPower(point.contractedPowerP1)} ·{" "}
+                  {formatContractedPower(point.contractedPowerP2)}
+                </dd>
+              </div>
+            </dl>
+          </article>
+        ))}
+        {gasPoints.map((point) => (
+          <article className="card supply-card" key={`gas-${point.id}`}>
+            <p className="eyebrow">{home}</p>
+            <h2>Gas</h2>
+            <dl className="supply-meta">
+              <div>
+                <dt>CUPS</dt>
+                <dd>{point.maskedCups}</dd>
+              </div>
+              <div>
+                <dt>Comercializadora</dt>
+                <dd>{formatSupplyPointValue(point.provider)}</dd>
+              </div>
+              <div>
+                <dt>Tarifa y peaje</dt>
+                <dd>
+                  {formatSupplyPointValue(
+                    [point.tariff, point.accessTariff]
+                      .filter(Boolean)
+                      .join(" · "),
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Última factura</dt>
+                <dd>
+                  <Link href={`/gas/${point.id}`} className="table-link">
+                    {formatDate(point.issueDate)}
+                  </Link>
+                </dd>
+              </div>
+            </dl>
+          </article>
+        ))}
+        {!points.length && !gasPoints.length ? (
+          <p className="card empty-state">No hay puntos de suministro.</p>
+        ) : null}
       </section>
       <section
         className="settings-grid"
@@ -74,22 +97,12 @@ export default async function SuppliesPage() {
         aria-label="Información relacionada"
       >
         <article className="card settings-card">
-          <p className="eyebrow">Hogares</p>
-          <h2>
-            {homes.length
-              ? `${homes.length} hogar${homes.length === 1 ? "" : "es"}`
-              : "Sin hogares"}
-          </h2>
-          <p>{homes.map((home) => home.name).join(" · ") || "—"}</p>
+          <h2>Hogares</h2>
+          <p>{homes.map((item) => item.name).join(" · ") || "—"}</p>
         </article>
         <article className="card settings-card">
-          <p className="eyebrow">Proveedores</p>
-          <h2>
-            {providers.length
-              ? `${providers.length} proveedor${providers.length === 1 ? "" : "es"}`
-              : "Sin proveedores"}
-          </h2>
-          <p>{providers.map((provider) => provider.name).join(" · ") || "—"}</p>
+          <h2>Comercializadoras</h2>
+          <p>{providers.join(" · ") || "—"}</p>
         </article>
       </section>
     </AppShell>
