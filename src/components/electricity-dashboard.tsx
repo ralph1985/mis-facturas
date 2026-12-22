@@ -1,9 +1,13 @@
 import Link from "next/link";
 import {
+  ArrowRightIcon,
+  FlameIcon,
+  LightningIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   averageUnitPrice,
-  electricitySummary,
-  groupBillsByMonth,
   selectEffectiveElectricityBills,
+  type ElectricityBillSummaryInput,
 } from "@/lib/electricity";
 import {
   formatDate,
@@ -11,8 +15,13 @@ import {
   formatKwh,
   formatUnitPrice,
 } from "@/lib/electricity-format";
-import type { ElectricityBillSummaryInput } from "@/lib/electricity";
+import {
+  compareBillingMonths,
+  monthlyEnergy,
+  sumEnergy,
+} from "@/lib/energy-period";
 import type { ElectricityDashboardBill } from "@/lib/electricity-dashboard";
+import { EnergyChart } from "./energy-chart";
 import { InvoiceList, type InvoiceListItem } from "./invoice-list";
 
 function electricityInvoice(
@@ -44,11 +53,23 @@ type GasInvoice = Omit<InvoiceListItem, "href" | "supply" | "status"> & {
   id: string;
 };
 
-const monthFormatter = new Intl.DateTimeFormat("es-ES", {
-  month: "short",
-  timeZone: "UTC",
-});
 const yearOf = (date: Date) => date.getUTCFullYear();
+const signedPercent = new Intl.NumberFormat("es-ES", {
+  style: "percent",
+  signDisplay: "exceptZero",
+  maximumFractionDigits: 1,
+});
+
+function comparisonLabel(
+  current: number,
+  previous: number,
+  scale: number,
+  format: (value: number) => string,
+) {
+  const change = current - previous;
+  if (previous > 0) return signedPercent.format(change / previous);
+  return `${change > 0 ? "+" : ""}${format(change / scale)}`;
+}
 
 export function EnergyDashboard({
   electricity,
@@ -66,73 +87,67 @@ export function EnergyDashboard({
       [...electricity, ...gas].map(({ issueDate }) => yearOf(issueDate)),
     ),
   ].sort((a, b) => b - a);
-  const selectedYear =
-    years.find((year) => String(year) === requestedYear) ??
+  const year =
+    years.find((value) => String(value) === requestedYear) ??
     years[0] ??
     new Date().getUTCFullYear();
-
-  const powerBills = selectEffectiveElectricityBills(electricity).filter(
-    ({ issueDate }) => yearOf(issueDate) === selectedYear,
-  );
-  const power = electricitySummary(powerBills);
-  const gasBills = gas.filter(
-    ({ issueDate }) => yearOf(issueDate) === selectedYear,
-  );
-  const gasTotals = gasBills.reduce(
-    (sum, bill) => ({
-      amount: sum.amount + bill.totalAmount,
-      consumption: sum.consumption + bill.consumptionKwh,
-    }),
-    { amount: 0, consumption: 0 },
-  );
-
-  const powerMonths = new Map(
-    groupBillsByMonth(powerBills).map(({ month, totalAmount }) => [
-      Number(month.slice(5)),
-      totalAmount,
-    ]),
-  );
-  const gasMonths = new Map<number, number>();
-  for (const { issueDate, totalAmount } of gasBills) {
-    const month = issueDate.getUTCMonth() + 1;
-    gasMonths.set(month, (gasMonths.get(month) ?? 0) + totalAmount);
-  }
-  const maxAmount = Math.max(
-    1,
-    ...[...powerMonths.values(), ...gasMonths.values()].map(Math.abs),
-  );
-  const recent = [
-    ...powerBills.map(electricityInvoice),
-    ...gasBills.map((bill): InvoiceListItem => ({
-      ...bill,
-      href: `/gas/${bill.id}`,
-      supply: "Gas",
-    })),
-  ]
-    .sort((a, b) => b.issueDate.getTime() - a.issueDate.getTime())
-    .slice(0, 5);
+  const effective = selectEffectiveElectricityBills(electricity);
+  const powerMonths = monthlyEnergy(effective, year);
+  const gasMonths = monthlyEnergy(gas, year);
   const supplies = [
     {
       label: "Electricidad",
       kind: "electricity",
-      href: `/facturas?year=${selectedYear}`,
+      Icon: LightningIcon,
+      href: `/facturas?year=${year}`,
       add: "/facturas/nueva",
-      count: power.count,
-      amount: power.totalAmount,
-      consumption: power.totalConsumptionKwh,
-      latest: powerBills[0]?.issueDate,
+      totals: sumEnergy(powerMonths),
+      latest: effective.find(({ issueDate }) => yearOf(issueDate) === year)
+        ?.issueDate,
+      comparison: compareBillingMonths(
+        powerMonths,
+        monthlyEnergy(effective, year - 1),
+      ),
     },
     {
       label: "Gas",
       kind: "gas",
-      href: `/gas?year=${selectedYear}`,
+      Icon: FlameIcon,
+      href: `/gas?year=${year}`,
       add: "/gas/nueva",
-      count: gasBills.length,
-      amount: gasTotals.amount,
-      consumption: gasTotals.consumption,
-      latest: gasBills[0]?.issueDate,
+      totals: sumEnergy(gasMonths),
+      latest: gas.find(({ issueDate }) => yearOf(issueDate) === year)
+        ?.issueDate,
+      comparison: compareBillingMonths(gasMonths, monthlyEnergy(gas, year - 1)),
     },
   ];
+  const [power, gasSupply] = supplies;
+  const total = power.totals.cents + gasSupply.totals.cents;
+  const count = power.totals.count + gasSupply.totals.count;
+  const share =
+    total > 0 && supplies.every(({ totals }) => totals.cents >= 0)
+      ? (power.totals.cents / total) * 100
+      : null;
+  const recent = [
+    ...effective
+      .filter(({ issueDate }) => yearOf(issueDate) === year)
+      .map(electricityInvoice),
+    ...gas
+      .filter(({ issueDate }) => yearOf(issueDate) === year)
+      .map((bill): InvoiceListItem => ({
+        ...bill,
+        href: `/gas/${bill.id}`,
+        supply: "Gas",
+      })),
+  ]
+    .sort((a, b) => b.issueDate.getTime() - a.issueDate.getTime())
+    .slice(0, 5);
+  const chartSeries = (months: typeof powerMonths) =>
+    months.map((month) =>
+      month
+        ? { amount: month.cents / 100, consumption: month.wattHours / 1000 }
+        : null,
+    );
 
   return (
     <div className="energy-overview">
@@ -142,13 +157,9 @@ export function EnergyDashboard({
           <form method="get" className="year-filter">
             <div className="field">
               <label htmlFor="overview-year">Año de emisión</label>
-              <select
-                id="overview-year"
-                name="year"
-                defaultValue={selectedYear}
-              >
-                {years.map((year) => (
-                  <option key={year}>{year}</option>
+              <select id="overview-year" name="year" defaultValue={year}>
+                {years.map((value) => (
+                  <option key={value}>{value}</option>
                 ))}
               </select>
             </div>
@@ -159,63 +170,73 @@ export function EnergyDashboard({
         ) : null}
       </header>
 
-      <section
-        className="energy-summary"
-        aria-label={`Resumen de ${selectedYear}`}
-      >
+      <section className="energy-summary" aria-label={`Resumen de ${year}`}>
         <div className="energy-total">
-          <h2>Gasto facturado en {selectedYear}</h2>
-          <strong>{formatEUR(power.totalAmount + gasTotals.amount)}</strong>
-          <span className="muted">
-            {power.count + gasBills.length} facturas de electricidad y gas
-          </span>
+          <h2>Gasto facturado en {year}</h2>
+          <strong>{formatEUR(total / 100)}</strong>
+          <p>
+            {count} {count === 1 ? "factura" : "facturas"} · Electricidad y gas
+          </p>
+          {share !== null ? (
+            <div className="total-split" aria-hidden="true">
+              <span
+                className="supply-electricity"
+                style={{ width: `${share}%` }}
+              />
+              <span
+                className="supply-gas"
+                style={{ width: `${100 - share}%` }}
+              />
+            </div>
+          ) : null}
         </div>
         <div className="energy-supplies">
-          {supplies.map(
-            ({
-              label,
-              kind,
-              href,
-              add,
-              count,
-              amount,
-              consumption,
-              latest,
-            }) => (
-              <article key={kind} className={`energy-supply supply-${kind}`}>
-                <h2>{label}</h2>
-                {count ? (
-                  <>
-                    <dl>
-                      <div>
-                        <dt>Importe</dt>
-                        <dd>{formatEUR(amount)}</dd>
-                      </div>
-                      <div>
-                        <dt>Consumo</dt>
-                        <dd>{formatKwh(consumption)}</dd>
-                      </div>
-                      <div>
-                        <dt>Coste medio</dt>
-                        <dd>
-                          {formatUnitPrice(
-                            averageUnitPrice(amount, consumption),
-                          )}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Última emisión</dt>
-                        <dd>{formatDate(latest)}</dd>
-                      </div>
-                    </dl>
-                    <Link href={href} className="table-link">
-                      Ver {count} {count === 1 ? "factura" : "facturas"}
-                      <span className="sr-only"> de {label.toLowerCase()}</span>
-                    </Link>
-                  </>
-                ) : (
-                  <p className="muted">Sin facturas en {selectedYear}.</p>
-                )}
+          {supplies.map(({ label, kind, Icon, href, add, totals, latest }) => (
+            <article key={kind} className={`energy-supply supply-${kind}`}>
+              <h2>
+                <Icon size={20} aria-hidden="true" />
+                {label}
+              </h2>
+              {totals.count ? (
+                <>
+                  <p className="supply-amount">
+                    {formatEUR(totals.cents / 100)}
+                  </p>
+                  <dl>
+                    <div>
+                      <dt>Consumo</dt>
+                      <dd>{formatKwh(totals.wattHours / 1000)}</dd>
+                    </div>
+                    <div>
+                      <dt>Coste medio</dt>
+                      <dd>
+                        {formatUnitPrice(
+                          averageUnitPrice(
+                            totals.cents / 100,
+                            totals.wattHours / 1000,
+                          ),
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="supply-latest">
+                    Última emisión{" "}
+                    <time dateTime={latest?.toISOString().slice(0, 10)}>
+                      {formatDate(latest)}
+                    </time>
+                  </p>
+                </>
+              ) : (
+                <p className="supply-latest">Sin facturas en {year}.</p>
+              )}
+              <div className="supply-actions">
+                {totals.count ? (
+                  <Link href={href} className="table-link">
+                    Ver facturas
+                    <span className="sr-only"> de {label.toLowerCase()}</span>
+                    <ArrowRightIcon size={15} aria-hidden="true" />
+                  </Link>
+                ) : null}
                 <Link href={add} className="table-link">
                   Añadir
                   <span className="sr-only">
@@ -223,70 +244,81 @@ export function EnergyDashboard({
                     factura de {label.toLowerCase()}
                   </span>
                 </Link>
-              </article>
-            ),
-          )}
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
-      {recent.length > 0 ? (
+      {count ? (
         <div className="energy-columns">
+          <EnergyChart
+            key={year}
+            electricity={chartSeries(powerMonths)}
+            gas={chartSeries(gasMonths)}
+            year={year}
+          />
           <section
-            className="card section-card energy-months"
-            aria-labelledby="spend-title"
+            className="card ledger-comparison"
+            aria-labelledby="annual-comparison"
           >
-            <div className="section-header">
-              <h2 id="spend-title">Importe por mes de emisión</h2>
+            <h2 id="annual-comparison">Comparación con {year - 1}</h2>
+            <p className="ledger-caption">
+              Solo meses con facturas en ambos años.
+            </p>
+            <div className="comparison-list">
+              {supplies.map(({ kind, label, comparison }) => (
+                <div key={kind} className={`comparison-group supply-${kind}`}>
+                  <h3>
+                    <span className="supply-mark" aria-hidden="true" />
+                    {label}
+                  </h3>
+                  {comparison.monthCount ? (
+                    <>
+                      <p>
+                        {comparison.monthCount}{" "}
+                        {comparison.monthCount === 1
+                          ? "mes en común"
+                          : "meses en común"}
+                      </p>
+                      <dl>
+                        <div>
+                          <dt>Gasto</dt>
+                          <dd>
+                            {comparisonLabel(
+                              comparison.current.cents,
+                              comparison.previous.cents,
+                              100,
+                              formatEUR,
+                            )}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Consumo</dt>
+                          <dd>
+                            {comparisonLabel(
+                              comparison.current.wattHours,
+                              comparison.previous.wattHours,
+                              1000,
+                              formatKwh,
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+                    </>
+                  ) : (
+                    <p>Sin meses en común.</p>
+                  )}
+                </div>
+              ))}
             </div>
-            <table className="month-ledger">
-              <thead>
-                <tr>
-                  <th scope="col">Mes</th>
-                  <th scope="col">Electricidad</th>
-                  <th scope="col">Gas</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Array.from({ length: 12 }, (_, monthIndex) => {
-                  const name = monthFormatter
-                    .format(new Date(Date.UTC(selectedYear, monthIndex, 1)))
-                    .replace(".", "");
-                  return (
-                    <tr key={name}>
-                      <th scope="row">{name}</th>
-                      {[powerMonths, gasMonths].map((months, index) => {
-                        const amount = months.get(monthIndex + 1);
-                        return (
-                          <td key={index}>
-                            <span
-                              className={`month-amount ${index ? "supply-gas" : "supply-electricity"}`}
-                            >
-                              {amount === undefined ? "—" : formatEUR(amount)}
-                              {amount !== undefined && amount > 0 ? (
-                                <span
-                                  className="month-bar"
-                                  aria-hidden="true"
-                                  style={{
-                                    width: `${(amount / maxAmount) * 100}%`,
-                                  }}
-                                />
-                              ) : null}
-                            </span>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
           </section>
           <section
             className="card section-card energy-recent"
             aria-labelledby="recent-title"
           >
             <div className="section-header">
-              <h2 id="recent-title">Últimas facturas de {selectedYear}</h2>
+              <h2 id="recent-title">Últimas facturas</h2>
             </div>
             <InvoiceList invoices={recent} />
           </section>

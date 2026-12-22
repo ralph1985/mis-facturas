@@ -14,8 +14,8 @@ describe("web app manifest", () => {
       start_url: "/",
       scope: "/",
       display: "standalone",
-      background_color: "#f6f8f5",
-      theme_color: "#2f7d68",
+      background_color: "#f7f4ed",
+      theme_color: "#235d4c",
     });
     expect(value.icons).toEqual([
       {

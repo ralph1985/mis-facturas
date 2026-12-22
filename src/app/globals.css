@@ -1,13 +1,14 @@
 :root {
-  --background: #f6f5f0;
+  --background: #f7f4ed;
   --surface: #ffffff;
-  --surface-muted: #efefe9;
-  --foreground: #222b27;
+  --surface-muted: #f0eee7;
+  --foreground: #1d2825;
   --muted: #555f59;
-  --border: #d9ded6;
-  --accent: #246555;
-  --accent-dark: #19493e;
-  --accent-soft: #dcefe8;
+  --border: #dcded3;
+  --accent: #235d4c;
+  --accent-dark: #153e34;
+  --accent-soft: #dcece3;
+  --display-font: Georgia, "Times New Roman", serif;
   --warning: #9a6d27;
   --danger: #a54b4b;
 }
@@ -84,7 +85,9 @@ button {
 .page-heading h1 {
   font-size: clamp(2rem, 4vw, 3.2rem);
   line-height: 1.05;
-  letter-spacing: -0.045em;
+  font-family: var(--display-font);
+  font-weight: 400;
+  letter-spacing: -0.055em;
 }
 .eyebrow {
   color: var(--accent);
@@ -170,12 +173,8 @@ button {
   font-size: 0.92rem;
   font-weight: 700;
   transition:
-    transform 0.15s ease,
     background 0.15s ease,
     border-color 0.15s ease;
-}
-.button:hover {
-  transform: translateY(-1px);
 }
 .button-primary {
   color: #fff;
@@ -669,60 +668,106 @@ button {
   white-space: nowrap;
 }
 
+.energy-heading {
+  margin-bottom: 20px;
+}
+
 .energy-heading h1 {
-  font-size: clamp(1.75rem, 4vw, 2.6rem);
+  font-size: clamp(2.35rem, 5vw, 4.1rem);
 }
 
 .energy-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.65fr);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
   background: var(--surface);
 }
 
 .energy-total {
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--border);
-  background: #e7efe8;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(20px, 3.5vw, 40px);
+  background: #142f29;
+  color: #fffaf0;
 }
 
-.energy-total h2 {
-  font-size: 0.93rem;
-  font-weight: 650;
+.energy-total h2,
+.energy-total p {
+  color: #c4d6ca;
+  font-size: 0.87rem;
+  font-weight: 550;
 }
 
 .energy-total > strong {
   display: block;
-  font-size: clamp(2rem, 5vw, 3.15rem);
-  font-weight: 750;
-  letter-spacing: -0.045em;
+  font-size: clamp(2.25rem, 5vw, 3.65rem);
+  font-weight: 650;
+  letter-spacing: -0.065em;
   font-variant-numeric: tabular-nums;
-  line-height: 1.16;
-  margin-block: 4px;
+  line-height: 1.14;
+  margin-block: 4px 8px;
+  overflow-wrap: anywhere;
 }
 
-.energy-total .muted {
-  font-size: 0.82rem;
+.total-split {
+  display: flex;
+  width: min(100%, 16rem);
+  gap: 2px;
+  height: 7px;
+  margin-top: 21px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.total-split span {
+  background: var(--supply-fill);
+}
+
+.total-split .supply-gas,
+.plot-bar.supply-gas {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    #ffffff43 4px 6px
+  );
 }
 
 .energy-supplies {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .supply-electricity {
-  --supply-ink: #235d4a;
-  --supply-tint: #e1eee6;
+  --supply-ink: #235d4c;
+  --supply-fill: #45ac91;
+  --supply-tint: #e6f1ea;
 }
 
 .supply-gas {
-  --supply-ink: #924419;
-  --supply-tint: #f8eadd;
+  --supply-ink: #8c4726;
+  --supply-fill: #ca764c;
+  --supply-tint: #f6e8df;
+}
+
+.supply-mark {
+  display: inline-block;
+  flex: 0 0 0.7rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+  background: var(--supply-fill);
 }
 
 .energy-supply {
-  padding: 18px 24px;
+  padding: 21px clamp(14px, 2.4vw, 28px);
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .energy-supply + .energy-supply {
@@ -730,87 +775,317 @@ button {
 }
 
 .energy-supply h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   color: var(--supply-ink);
-  font-size: 1.05rem;
-  margin-bottom: 9px;
+  font-size: 1rem;
+}
+
+.supply-amount {
+  margin-block: 6px 9px;
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 680;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 
 .energy-supply dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px 16px;
-  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 17px;
+  margin-bottom: 7px;
 }
 
-.energy-supply dt {
+.energy-supply dt,
+.comparison-list dt {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 
-.energy-supply dd {
+.energy-supply dd,
+.comparison-list dd {
+  font-size: 0.89rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.energy-supply .table-link + .table-link {
-  margin-left: 16px;
+.supply-latest {
+  color: var(--muted);
+  font-size: 0.77rem;
+  margin-bottom: 9px;
+}
+
+.supply-latest time {
+  white-space: nowrap;
+}
+
+.supply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 14px;
+  margin-top: auto;
+}
+
+.supply-actions .table-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  font-size: 0.82rem;
 }
 
 .energy-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  align-items: start;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: stretch;
   gap: 16px;
+  margin-top: 16px;
+}
+
+.ledger-chart,
+.ledger-comparison,
+.energy-recent {
+  min-width: 0;
+  padding: 20px;
+}
+
+.ledger-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ledger-panel-heading h2,
+.ledger-comparison h2,
+.energy-recent h2 {
+  font-weight: 650;
+  font-size: 1.1rem;
+  letter-spacing: -0.025em;
+}
+
+.ledger-caption {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.chart-switch {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 3px;
+  gap: 2px;
+  background: var(--surface-muted);
+}
+
+.chart-switch button {
+  min-width: 3rem;
+  min-height: 30px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.chart-switch button[aria-pressed="true"] {
+  background: var(--accent-dark);
+  color: white;
+}
+
+.energy-plot {
+  --plot-axis: 2.5rem;
+  margin-top: 26px;
+}
+
+.plot-body {
+  position: relative;
+  height: clamp(120px, 19vw, 208px);
+  margin-left: var(--plot-axis);
+}
+
+.plot-tick {
+  position: absolute;
+  width: 100%;
+  border-top: 1px solid var(--border);
+}
+
+.plot-tick > span {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  transform: translateY(-50%);
+  padding-right: 7px;
+  color: var(--muted);
+  font-size: 0.69rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plot-bars,
+.plot-labels {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.plot-bars {
+  position: absolute;
+  inset: 0;
+}
+
+.plot-month {
+  position: relative;
+}
+
+.plot-month.is-selected {
+  background: #235d4c13;
+  border-inline: 1px solid #235d4c43;
+}
+
+.plot-bar {
+  position: absolute;
+  left: 18%;
+  width: 64%;
+  background: var(--supply-fill);
+}
+
+.plot-labels {
+  margin: 8px 0 0 var(--plot-axis);
+  text-align: center;
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+
+.chart-readout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 19px;
+  margin-top: 16px;
+  padding: 11px;
+  background: var(--surface-muted);
+  border-radius: 7px;
+}
+
+.chart-month-select {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.chart-month-select select {
+  max-width: 100%;
+  min-height: 34px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  background: var(--surface);
+}
+
+.chart-readout dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 17px;
+}
+
+.chart-readout dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--supply-ink);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.chart-readout dd {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.chart-data {
+  margin-top: 9px;
+}
+
+.chart-data summary {
+  cursor: pointer;
+  width: fit-content;
+  padding-block: 6px;
+  color: var(--accent-dark);
+  font-size: 0.82rem;
+  font-weight: 650;
 }
 
 .month-ledger {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
-  font-size: 0.84rem;
+  font-size: 0.79rem;
   font-variant-numeric: tabular-nums;
 }
 
 .month-ledger th:first-child {
-  width: 3.25rem;
   text-align: left;
 }
 
 .month-ledger th,
 .month-ledger td {
   border-bottom: 1px solid var(--border);
-  padding: 6px 6px;
+  padding: 4px;
   text-align: right;
 }
 
 .month-ledger thead th {
   color: var(--muted);
-  font-size: 0.77rem;
 }
 
-.month-ledger tbody th {
-  font-weight: 600;
-  text-transform: capitalize;
+.comparison-list {
+  margin-top: 16px;
 }
 
-.month-amount {
-  display: block;
-  position: relative;
-  z-index: 0;
-  isolation: isolate;
-  padding: 2px 6px;
-  white-space: nowrap;
+.comparison-group {
+  border-top: 1px solid var(--border);
+  padding-block: 14px;
 }
 
-.month-bar {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  z-index: -1;
-  background: var(--supply-tint);
-  border-radius: 2px;
+.comparison-group:last-child {
+  padding-bottom: 0;
+}
+
+.comparison-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--supply-ink);
+}
+
+.comparison-group p {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.comparison-group dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 12px;
+  margin-top: 7px;
+}
+
+.energy-recent.section-card {
+  grid-column: 1 / -1;
+  margin-top: 0;
 }
 
 .invoice-list {
@@ -859,14 +1134,17 @@ button {
   font-size: 0.8rem;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 840px) {
   .energy-columns {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
   }
 
-  .energy-recent {
-    order: -1;
+  .energy-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .energy-total {
+    padding: 19px;
   }
 }
 
@@ -876,32 +1154,31 @@ button {
     padding-inline: 5px;
   }
 
-  .energy-total,
-  .energy-supply {
-    padding: 14px;
+  .energy-supply,
+  .ledger-chart,
+  .ledger-comparison,
+  .energy-recent {
+    padding: 12px;
   }
 
-  .energy-supplies {
-    grid-template-columns: minmax(0, 1fr);
+  .energy-overview .year-filter .field {
+    min-width: 6.7rem;
   }
 
-  .energy-supply + .energy-supply {
-    border-left: 0;
-    border-top: 1px solid var(--border);
+  .energy-plot {
+    --plot-axis: 1.9rem;
   }
 
-  .energy-supply .table-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
+  .plot-bars,
+  .plot-labels {
+    gap: 1px;
   }
 
-  .month-ledger th:first-child {
-    width: 2.55rem;
+  .plot-labels {
+    font-size: 0.56rem;
   }
 
-  .month-ledger th,
-  .month-ledger td {
-    padding-inline: 3px;
+  .chart-readout {
+    gap: 7px 12px;
   }
 }

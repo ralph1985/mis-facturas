@@ -5,7 +5,7 @@ import "./globals.css";
 export const viewport = pwaViewport;
 
 export const metadata: Metadata = {
-  title: `${pwa.name} · Electricidad`,
+  title: pwa.name,
   description: pwa.description,
   appleWebApp: pwaAppleWebApp,
 };
